@@ -1,0 +1,72 @@
+"""Run with python3 tests/site.py from the web root before publishing."""
+import json
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+from xml.etree import ElementTree
+
+BASE = 'https://' + Path('CNAME').read_text().strip() + '/'
+BUSINESS = json.loads(Path('business.jsonld').read_text())
+BUSINESS.pop('@context')
+URLS = [node.text for node in ElementTree.parse('sitemap.xml').findall('.//{*}loc')]
+
+
+class Page(HTMLParser):
+    def __init__(self, url):
+        super().__init__()
+        self.ids = set()
+        self.links = []
+        self.canonical = None
+        self.headings = 0
+        self.url = url
+        self.description = None
+        raw = Path(urlparse(url).path[1:] or 'index.html').read_text()
+        self.feed(raw)
+        schema = json.loads(re.search(
+            r'<script type="application/ld\+json">(.*?)</script>', raw, re.S)[1])
+        graph = schema['@graph']
+        assert self.headings == 1, url
+        assert self.canonical == url, (url, self.canonical)
+        assert BUSINESS in graph, url
+        assert any(node.get('url') == url and
+                   node.get('description') == self.description for node in graph), url
+        assert 'tel:' + BUSINESS['telephone'] in self.links, url
+        assert 'mailto:' + BUSINESS['email'] in self.links, url
+
+    def handle_starttag(self, tag, attrs):
+        fields = dict(attrs)
+        if 'id' in fields:
+            assert fields['id'] not in self.ids, (self.url, fields['id'])
+            self.ids.add(fields['id'])
+        if fields.get('rel') == 'canonical':
+            self.canonical = fields['href']
+        if fields.get('name') == 'description':
+            self.description = fields['content']
+        if fields.get('name') == 'robots':
+            assert 'noindex' not in fields['content']
+        if tag == 'h1':
+            self.headings += 1
+        for attr in ('href', 'src', 'poster', 'data-wide', 'data-portrait'):
+            if attr in fields:
+                # On a GitHub Pages project site, root-relative links leave the project.
+                assert not fields[attr].startswith('/'), (self.url, fields[attr])
+                self.links.append(urljoin(self.url, fields[attr]))
+
+
+assert BASE + 'sitemap.xml' in Path('robots.txt').read_text()
+pages = {url: Page(url) for url in URLS}
+assert len(pages) == len(URLS)
+for page in pages.values():
+    for link in page.links:
+        if not link.startswith(BASE):
+            continue
+        parts = urlparse(link)
+        target = BASE + parts.path[1:]
+        if parts.path.endswith(('.html', '/')):
+            assert target in pages, (page.url, link)
+            if parts.fragment:
+                assert parts.fragment in pages[target].ids, (page.url, link)
+        else:
+            assert Path(parts.path[1:]).is_file(), (page.url, link)
+print(f'{len(pages)} pages passed canonical, structured data, contact and link checks')

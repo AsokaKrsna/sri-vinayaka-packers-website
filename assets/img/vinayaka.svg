@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+  <title id="title">Sri Vinayaka Packers and Movers</title>
+  <defs>
+    <g id="ear">
+      <path fill="#a9b9b9" d="M69 60C54 41 22 38 12 47c15 6 10 30 26 40q10 7 24-2Z"/>
+      <path fill="#74898d" stroke="none" d="M54 61Q41 51 28 51c8 7 6 28 26 31Z"/>
+      <path fill="none" stroke-width="2.5" d="M56 71q-7-10-17-10"/>
+    </g>
+    <g id="tusk">
+      <path fill="#fff8df" d="M68 75Q55 95 33 85q18 22 39 1"/>
+    </g>
+    <g id="eye">
+      <path d="M56 55q6-5 16 2" stroke-width="3" fill="none"/>
+      <path d="M55 61q9-2 16 4-10 6-16-4Z" stroke="none" fill="#211810"/>
+    </g>
+    <g id="tire">
+      <ellipse rx="10" ry="13" fill="#2b2b29"/>
+      <ellipse rx="4" ry="6" fill="#f6a733" stroke-width="2"/>
+    </g>
+  </defs>
+  <g stroke="#281910" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="80" cy="68" r="57" fill="#ffcb58" />
+    <circle cx="80" cy="68" r="50" fill="#e98628" stroke-width="2"/>
+    <g stroke="#fff0ae" stroke-width="4">
+      <path d="m45 29 8 10M34 40l10 7m71-18-8 10m19 1-10 7"/>
+    </g>
+    <use href="#ear"/><use href="#ear" transform="translate(160) scale(-1 1)"/>
+    <path fill="#cbd4d0" d="M55 39q-16 34 6 43l8 5c6 17 31 16 36-2 2-9-5-12-10-6q-3 7-6 5c14-6 23-11 19-31l-4-14Z"/>
+    <path d="M68 73c-3 20 14 28 29 20" stroke="none" fill="#849795"/>
+    <use href="#tusk"/><use href="#tusk" transform="translate(160) scale(-1 1)"/>
+    <path d="M70 72q-3 14 10 22c12 7 26-5 20-13-3-4-9-1-8 3q-5 2-4-12" fill="#cbd4d0" stroke-width="3"/>
+    <path d="M76 73h7m-6 6h5" stroke-width="2" fill="none"/>
+    <use href="#eye"/><use href="#eye" transform="translate(160) scale(-1 1)"/>
+    <path d="M75 48q5 14 10 0m-5 0v4" fill="none" stroke="#c32c17" stroke-width="3"/>
+    <path fill="#ffb128" d="M46 42Q45 20 68 16L80 3l12 13q23 4 22 26Q80 30 46 42Z"/>
+    <path fill="none" d="M60 34q4-13 20-21 16 8 20 21"/>
+    <path fill="#ffda65" d="M46 35q34-14 68 0l-3 11q-32-12-62 0Z"/>
+    <path fill="#de451c" d="m80 21 9 11-9 10-9-10Z" stroke-width="2.5"/>
+    <path fill="#bd501c" stroke="none" d="M53 37h7v4h-7zm47 0h7v4h-7z"/>
+    <!-- Box body, cab and running gear -->
+    <g transform="translate(0 29) scale(1 .815)">
+    <path fill="#123c3c" d="m12 110 75-17 57 36v14l-53 6-79-7Z"/>
+    <path fill="#078582" d="m10 105 71-16 29 8v38l-29 6-71-5Z"/>
+    <path fill="#f2a138" d="M10 106v-6l71-15 30 9v6l-30-9Z"/>
+    <path fill="#bd391a" stroke="#ffda87" stroke-width="2" d="m19 110 54-11v23l-54 5Z"/>
+    <path d="M30 111h-7v5h7v5h-7m11-10 4 10 4-10m4 10v-10h7v5h-7m11 5v-10l5 6 5-6v10" transform="matrix(1 -.16 0 1.15 0 -12)" fill="none" stroke="#fff7da" stroke-width="2.4"/>
+    <path d="M81 93v45M17 133l60-5" stroke-width="3"/>
+    <path fill="#0d9791" d="M88 141V97l32 6 11 15 15 4q6 2 6 9v11l-28 6Z"/>
+    <path fill="#e5f1e7" d="m96 104 19 3 8 12-27-4Z"/>
+    <path d="m105 106 2 10m-10 6h5m27 6 14 2m-14 4 14 2" stroke-width="2.8"/>
+    <path fill="#ffb334" d="M121 138l32 3v6l-32-2Z"/>
+    <use href="#tire" x="32" y="141"/>
+    <use href="#tire" x="112" y="144"/>
+    </g>
+  </g>
+</svg>
