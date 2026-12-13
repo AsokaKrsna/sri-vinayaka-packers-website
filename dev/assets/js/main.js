@@ -24,7 +24,7 @@ const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 const box = document.querySelector(".box");
 const flight = document.querySelector(".flight");
 const shadow = document.querySelector(".shadow");
-const strip = document.querySelector(".ribbon div");
+const ribbon = document.querySelector(".ribbon");
 const steps = [...document.querySelectorAll(".story article")];
 const photos = document.querySelectorAll(".stack img");
 let current = -1;
@@ -45,10 +45,41 @@ function updatePhotos() {
   }
 }
 
+// A second run of links fills the right edge as the original moves left.
+// Leave the native scroller available for swiping and keyboard navigation.
+function setupRibbon() {
+  const group = ribbon.firstElementChild;
+  const repeat = group.cloneNode(true);
+  repeat.setAttribute("aria-hidden", "true");
+  repeat.querySelectorAll("a").forEach((link) => (link.tabIndex = -1));
+  let previous;
+  function reset() {
+    if (motion.matches) ribbon.append(repeat);
+    else repeat.remove();
+    previous = undefined;
+    ribbon.scrollLeft = 0;
+  }
+  reset();
+  motion.addEventListener("change", reset);
+  return () => {
+    if (!motion.matches || ribbon.querySelector(":focus-visible")) return;
+    const { top, height } = ribbon.getBoundingClientRect();
+    const progress = Math.max(
+      0,
+      Math.min(1, (innerHeight - top) / (innerHeight + height)),
+    );
+    const offset = Math.round(group.offsetWidth * progress);
+    if (previous !== offset) ribbon.scrollLeft = offset;
+    previous = offset;
+  };
+}
+const updateRibbon = ribbon && setupRibbon();
+
 let previousDistance = -1;
 function updateScene() {
   pending = false;
   if (steps.length) updatePhotos();
+  if (updateRibbon) updateRibbon();
   if (!box) return;
   const distance = motion.matches
     ? Math.min(Math.max(scrollY, 0), innerHeight)
@@ -60,7 +91,6 @@ function updateScene() {
   box.style.transform = `translate(${x}px, ${-Math.abs(Math.sin(stride)) * 13}px) rotate(${Math.sin(stride) * 4}deg)`;
   shadow.style.transform = `translateX(${x}px) scaleX(${1 - Math.abs(Math.sin(stride)) * 0.1})`;
   flight.style.transform = `translate(${distance * 0.15}px, ${-distance * 0.23}px) rotate(-10deg)`;
-  strip.style.transform = `translateX(${-distance * 0.035}px)`;
 }
 
 function scheduleScene() {
@@ -69,7 +99,7 @@ function scheduleScene() {
   requestAnimationFrame(updateScene);
 }
 
-if (steps.length || box) {
+if (steps.length || box || ribbon) {
   updateScene();
   addEventListener("scroll", scheduleScene, { passive: true });
   addEventListener("resize", scheduleScene);
@@ -119,7 +149,7 @@ if (estimate) {
     Office: "Desk count, computers, cabinets, loading bay and lift hours",
     Intercity: "Pickup and delivery PIN codes, large items and delivery window",
     "Bike or a few items": "Bike model or item dimensions and pickup access",
-    Other: "What needs moving and what help will you need?",
+    Other: "List your items and tell us what help you need.",
   };
   function hint() {
     estimate.elements.message.placeholder = hints[select.value];

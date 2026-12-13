@@ -13,11 +13,11 @@ Static site for [srivinayakapackers.in](https://srivinayakapackers.in/). Serve t
 
 ## Film
 
-The homepage follows native scrolling. The move takes about ten to eleven screen heights. Packing and handover have more scroll distance per frame than the drive. Catch-up playback stays at or below 1.8×, even on a fast swipe. Only the artwork stays in view. The “Request a quote” link moves with the page as the handshake ends. With reduced motion, data saving, disabled JavaScript or a media error, the homepage shows an illustration and the same link. The scenes and city route are illustrative.
+The homepage follows native scrolling. The move takes about ten to eleven screen heights. Packing and handover have more scroll distance per frame than the drive. Catch-up playback stays at or below 1.8×, even on a fast swipe. The brand and call link stay in the upper corners while the room, truck and crew pass in front of the lettering. The service ribbon scrolls from right to left as it enters the viewport. The “Request a quote” link moves with the page as the handshake ends. With reduced motion, data saving, disabled JavaScript or a media error, the homepage shows an illustration and the same link. The scenes and city route are illustrative.
 
 The four ready-to-serve cuts in `assets/film/` cover portrait, tablet, desktop and ultrawide windows. An HTML picture selects the opening frame. Its matching video starts loading only when the visitor scrolls near the scene. Both fill the visible viewport. Each has 433 frames at 30 fps followed by the same frames in reverse. In `assets/js/journey.js`, scrolling sets a destination. Native video playback covers the distance, with a single seek to the matching frame when direction changes. This works in browsers that cannot play video at a negative rate. The browser can stream the selected file from hosts with byte-range support.
 
-Run `CHROMIUM_PATH=/usr/bin/chromium node tests/journey.cjs` with the local server running and Playwright available to Node. Adjust the Chromium path for your machine. This checks presented frames, normal scrolling in both directions and navigation to the estimate form, full-screen coverage and delayed video loading on all four layouts.
+Run `CHROMIUM_PATH=/usr/bin/chromium node tests/journey.cjs` with the local server running and Playwright available to Node. Adjust the Chromium path for your machine. This checks the ribbon, reduced motion, call link, presented frames, scrolling in both directions, navigation to the estimate form, full-screen coverage and delayed video loading on all four layouts.
 
 ### Rebuilding the artwork
 
@@ -38,4 +38,4 @@ sh stage.sh
 sh images.sh
 ```
 
-The camera in `studio/story.h` moves through 12 story units at 36 source frames per unit. `stage.sh` runs the matching depth pass, composites the moving type behind the subjects in `motion.cjs` and calls `encode.sh` to create the four videos and matching opening frames. The upright camera captures the sky and floor. The cinema camera extends the horizontal view. Both align with the central high-resolution render. Edit the title cues in `motion.cjs` and the inventory artwork in `labels.py`. Font licences are in `assets/fonts/`.
+The camera in `studio/story.h` moves through 12 story units at 36 source frames per unit. `stage.sh` runs the matching foreground and actor passes, composites the type behind the subjects in `motion.cjs` and calls `encode.sh` to create the four videos and matching opening frames. The upright camera captures the sky and floor. The cinema camera extends the horizontal view. Both align with the central high-resolution render. Edit the title cues in `motion.cjs` and the inventory artwork in `labels.py`. Font licences are in `assets/fonts/`.

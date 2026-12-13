@@ -4,6 +4,107 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const home = process.argv[2] || "http://127.0.0.1:3000/";
 
+async function checkRibbon(browser, width, height) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  const requests = [];
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith(".mp4")) requests.push(url);
+    return url.origin === new URL(home).origin
+      ? route.continue()
+      : route.abort();
+  });
+  await page.goto(home);
+  await page.evaluate(() => document.fonts.ready);
+  const ribbon = page.locator(".ribbon");
+  const position = (fraction) =>
+    ribbon.evaluate(async (bar, fraction) => {
+      const rect = bar.getBoundingClientRect();
+      scrollBy(0, rect.top + rect.height / 2 - innerHeight * fraction);
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      const last = bar.lastElementChild.getBoundingClientRect();
+      return {
+        x: bar.firstElementChild.getBoundingClientRect().x,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        end: last.right - innerWidth,
+        groups: bar.children.length,
+        names: [...bar.firstElementChild.children].map((el) => el.textContent),
+      };
+    }, fraction);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForFunction(
+    () => !document.querySelector(".journey.cinematic"),
+  );
+  const first = await position(0.65);
+  const second = await position(0.35);
+  assert.equal(first.x, second.x);
+  assert.equal(first.groups, 1);
+  assert.equal(requests.length, 0);
+  assert.deepEqual(first.names, [
+    "Packing",
+    "Loading",
+    "Transport",
+    "Unloading",
+    "Unpacking",
+  ]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.locator(".journey.moving").waitFor();
+  const a = await position(0.65);
+  const b = await position(0.35);
+  const c = await position(0.65);
+  assert(
+    a.x > b.x + 80 && Math.abs(c.x - a.x) < 3,
+    "ribbon must travel left and retrace the scroll",
+  );
+  for (const state of [a, b, c]) {
+    assert(state.overflow === 0 && state.end >= 0, "ribbon edge or overflow");
+    assert.equal(state.groups, 2);
+  }
+  assert.equal(await ribbon.getByRole("link").count(), 5);
+  await ribbon.locator("a").first().focus();
+  for (let i = 1; i < 5; i++) await page.keyboard.press("Tab");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.textContent),
+    "Unpacking",
+  );
+  await page.keyboard.press("Tab");
+  assert(
+    await page
+      .locator(".move-mast .brand")
+      .evaluate((el) => el === document.activeElement),
+  );
+  await page.close();
+}
+
+async function checkMast(scene) {
+  const mast = scene.locator(".move-mast");
+  const phone = mast.getByRole("link", { name: "Call now" });
+  assert.equal(await phone.getAttribute("href"), "tel:+919966416323");
+  assert.match(await mast.locator(".brand").innerText(), /Sri Vinayaka/);
+  assert(
+    await mast.evaluate((el) => {
+      const [brand, call] = [...el.children].map((a) =>
+        a.getBoundingClientRect(),
+      );
+      const point = document.elementFromPoint(
+        call.x + call.width / 2,
+        call.y + call.height / 2,
+      );
+      return (
+        brand.x >= 0 &&
+        brand.top >= 0 &&
+        brand.right < call.left &&
+        call.right <= innerWidth &&
+        call.bottom < innerHeight / 5 &&
+        point?.closest("a") === el.lastElementChild
+      );
+    }),
+    "brand or call link obscured",
+  );
+}
+
 async function check(browser, width, height, cut) {
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
@@ -24,7 +125,7 @@ async function check(browser, width, height, cut) {
   const still = scene.locator(".move-still");
   await page.locator(".journey.cinematic").waitFor();
   assert(
-    (await still.evaluate((img) => img.currentSrc)).endsWith(
+    (await still.evaluate((img) => new URL(img.currentSrc).pathname)).endsWith(
       `move-${cut}.webp`,
     ),
   );
@@ -57,6 +158,7 @@ async function check(browser, width, height, cut) {
   await page.locator(".journey.moving").waitFor();
   assert.deepEqual([...videos], [`move-${cut}.mp4`]);
   assert(await film.evaluate(cover), "film does not fill screen");
+  await checkMast(scene);
   const travel = await scene.evaluate(
     (s) =>
       (s.querySelector(".move-quote").offsetTop -
@@ -174,6 +276,7 @@ async function check(browser, width, height, cut) {
     Math.abs((await film.boundingBox()).y) < 1,
     "handover shifted off screen",
   );
+  await checkMast(scene);
   await quote.click();
   await page.locator("form#estimate").waitFor();
   assert.deepEqual(errors, []);
@@ -185,6 +288,8 @@ async function check(browser, width, height, cut) {
     executablePath: process.env.CHROMIUM_PATH,
   });
   try {
+    await checkRibbon(browser, 390, 844);
+    await checkRibbon(browser, 1366, 820);
     await check(browser, 1366, 820, "wide");
     await check(browser, 390, 844, "portrait");
     await check(browser, 820, 1024, "square");
