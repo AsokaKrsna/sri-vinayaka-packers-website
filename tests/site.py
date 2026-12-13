@@ -47,7 +47,7 @@ class Page(HTMLParser):
             assert 'noindex' not in fields['content']
         if tag == 'h1':
             self.headings += 1
-        for attr in ('href', 'src', 'poster', 'data-wide', 'data-portrait'):
+        for attr in ('href', 'src', 'poster', 'srcset', 'data-film'):
             if attr in fields:
                 # On a GitHub Pages project site, root-relative links leave the project.
                 assert not fields[attr].startswith('/'), (self.url, fields[attr])

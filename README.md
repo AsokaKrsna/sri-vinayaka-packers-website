@@ -13,27 +13,29 @@ Static site for [srivinayakapackers.in](https://srivinayakapackers.in/). Serve t
 
 ## Film
 
-The homepage follows native scrolling. The move takes about five screen heights, with more scroll distance for packing and handover than for the drive at the same playback duration. Only the artwork stays in view. The “Request a quote” link moves with the page as the handshake ends. With reduced motion, data saving, disabled JavaScript or a media error, the homepage shows an illustration and the same link. The scenes and city route are illustrative.
+The homepage follows native scrolling. The move takes about ten to eleven screen heights. Packing and handover have more scroll distance per frame than the drive. Catch-up playback stays at or below 1.8×, even on a fast swipe. Only the artwork stays in view. The “Request a quote” link moves with the page as the handshake ends. With reduced motion, data saving, disabled JavaScript or a media error, the homepage shows an illustration and the same link. The scenes and city route are illustrative.
 
-The two ready-to-serve videos in `assets/film/` cover wide and portrait screens. Each has 433 frames at 30 fps followed by the same frames in reverse. In `assets/js/journey.js`, scrolling sets a destination. Native video playback covers the distance, with a single seek to the matching frame when direction changes. This works in browsers that cannot play video at a negative rate. The browser can stream the selected file from hosts with byte-range support.
+The four ready-to-serve cuts in `assets/film/` cover portrait, tablet, desktop and ultrawide windows. An HTML picture selects the opening frame. Its matching video starts loading only when the visitor scrolls near the scene. Both fill the visible viewport. Each has 433 frames at 30 fps followed by the same frames in reverse. In `assets/js/journey.js`, scrolling sets a destination. Native video playback covers the distance, with a single seek to the matching frame when direction changes. This works in browsers that cannot play video at a negative rate. The browser can stream the selected file from hosts with byte-range support.
 
-Run `CHROMIUM_PATH=/usr/bin/chromium node tests/journey.cjs` with the local server running and Playwright available to Node. Adjust the Chromium path for your machine. This checks presented frames, normal scrolling in both directions and navigation to the estimate form at desktop and phone sizes.
+Run `CHROMIUM_PATH=/usr/bin/chromium node tests/journey.cjs` with the local server running and Playwright available to Node. Adjust the Chromium path for your machine. This checks presented frames, normal scrolling in both directions and navigation to the estimate form, full-screen coverage and delayed video loading on all four layouts.
 
 ### Rebuilding the artwork
 
-These tools are only needed when editing the 3D animation. On a Debian build machine, install a C++17 compiler with OpenMP, the Embree 4 and GLM development headers and libraries, Python with Pillow, DejaVu Sans, ImageMagick, FFmpeg with libx264, Node.js 18 or newer and npm. Allow at least 7 GB free under `/tmp`. Run from the repository root.
+These tools are only needed when editing the 3D animation. On a Debian build machine, install a C++17 compiler with OpenMP, the Embree 4 and GLM development headers and libraries, Python with Pillow, DejaVu Sans, ImageMagick, FFmpeg with libx264, Node.js 18 or newer and npm. Allow at least 15 GB free under `/tmp`. Run from the repository root.
 
 ```sh
 npm install --prefix /tmp/svpm-tools @napi-rs/canvas@0.1.100
 export NODE_PATH=/tmp/svpm-tools/node_modules
 cd studio
-mkdir -p /tmp/render
+mkdir -p /tmp/render /tmp/upright /tmp/cinema
 python3 labels.py
 sh build.sh
 /tmp/film 1600 4 36 $(seq 0 432)
+/tmp/film upright 3 36 $(seq 0 432)
+/tmp/film cinema 3 36 $(seq 0 432)
 sh stage.sh
 /tmp/film 1152 7 36 500 501 502 503
 sh images.sh
 ```
 
-The camera in `studio/story.h` moves through 12 story units at 36 source frames per unit. `stage.sh` runs the matching depth pass, composites the moving type behind the subjects in `motion.cjs` and calls `encode.sh` to create both videos. Edit the title cues in `motion.cjs` and the inventory artwork in `labels.py`. Font licences are in `assets/fonts/`.
+The camera in `studio/story.h` moves through 12 story units at 36 source frames per unit. `stage.sh` runs the matching depth pass, composites the moving type behind the subjects in `motion.cjs` and calls `encode.sh` to create the four videos and matching opening frames. The upright camera captures the sky and floor. The cinema camera extends the horizontal view. Both align with the central high-resolution render. Edit the title cues in `motion.cjs` and the inventory artwork in `labels.py`. Font licences are in `assets/fonts/`.

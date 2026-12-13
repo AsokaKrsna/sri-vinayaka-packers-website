@@ -8,9 +8,14 @@
   const motion = matchMedia(
     "(prefers-reduced-motion: no-preference) and (min-height: 320px)",
   );
-  const portrait = matchMedia("(max-aspect-ratio: 9/10)");
   if (navigator.connection?.saveData || !film.canPlayType("video/mp4")) return;
 
+  // Match the same shot as the responsive opening still. Only download
+  // that cut, and only when the visitor approaches the scene.
+  const cuts = [...story.querySelectorAll("source[data-film]")].map(
+    ({ media, dataset }) => ({ query: matchMedia(media), path: dataset.film }),
+  );
+  story.classList.toggle("cinematic", motion.matches);
   const halfFrame = 1 / 60; // The two cuts run at 30 fps.
   let target = 0;
   let backwards = false;
@@ -59,16 +64,18 @@
         film.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA,
     );
 
-    // Speed up on a sustained swipe. Ease down to a readable pace as the
-    // subject settles. Never restart a running animation for a new scroll.
+    // The CSS controls distance. Limit catch-up separately so a large
+    // wheel step or a fast swipe cannot rush through the inventory or handover.
     const now = performance.now();
     if (film.paused) startedAt = now;
-    const ramp = Math.min(1, (now - startedAt) / 200);
+    const ramp = Math.min(1, (now - startedAt) / 250);
+    // Ease through the last two frames so a delayed paint is less likely
+    // to carry the video past the requested pose on a busy phone.
     const speed = Math.min(
-      1 + 3 * ramp,
-      Math.max(0.85, Math.sqrt(3 * remaining), 1.7 * remaining),
+      0.45 + 1.35 * ramp,
+      Math.max(0.3, Math.sqrt(1.3 * remaining), 1.5 * remaining),
     );
-    if (Math.abs(film.playbackRate - speed) > 0.1) film.playbackRate = speed;
+    if (Math.abs(film.playbackRate - speed) > 0.04) film.playbackRate = speed;
     if (film.paused) {
       film.play().catch((error) => {
         if (error.name === "AbortError") return;
@@ -123,8 +130,11 @@
     pending = false;
     if (document.hidden || !motion.matches) return pause();
     const { top, bottom } = story.getBoundingClientRect();
-    const path = portrait.matches ? film.dataset.portrait : film.dataset.wide;
-    if (path !== selected && top < innerHeight + 480 && bottom > 0) load(path);
+    const near = scrollY > 0 && top < innerHeight + 480 && bottom > 0;
+    if (near) {
+      const { path } = cuts.find((cut) => cut.query.matches);
+      if (path !== selected) load(path);
+    }
     if (!loaded || film.seeking) return;
     if (!story.classList.contains("moving")) {
       // Do not push later content down when a visitor has already passed.
@@ -179,11 +189,11 @@
     loaded = false;
     backwards = false;
     target = 0;
-    story.classList.remove("moving");
+    story.classList.remove("moving", "cinematic");
   }
   film.addEventListener("loadeddata", () => {
     loaded = true;
-    story.classList.toggle("tall", film.videoHeight > film.videoWidth);
+    story.classList.toggle("cinematic", motion.matches);
     if (story.classList.contains("moving")) {
       // On rotation the new aspect ratio starts at the same scroll progress.
       film.currentTime = destination(story.getBoundingClientRect().top);
@@ -199,6 +209,7 @@
     else schedule();
   });
   motion.addEventListener("change", () => {
+    story.classList.toggle("cinematic", motion.matches);
     if (!motion.matches) {
       pause();
       story.classList.remove("moving");

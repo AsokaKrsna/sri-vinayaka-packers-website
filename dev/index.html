@@ -72,7 +72,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/main.css" />
+    <link rel="stylesheet" href="assets/css/main.css?v=2" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -259,7 +259,7 @@
       }
     </script>
     <script defer src="assets/js/main.js"></script>
-    <script defer src="assets/js/journey.js"></script>
+    <script defer src="assets/js/journey.js?v=2"></script>
 
   </head>
   <body>
@@ -476,21 +476,41 @@
       <section class="journey" id="services" aria-labelledby="move-title">
         <div class="move-frame">
           <h2 id="move-title">What to expect on moving day</h2>
-          <img
-            class="move-still"
-            src="assets/film/opening.webp"
-            alt="We wrap your furniture, label each box and check the list before loading the truck. At your new home, we unpack, put things where you want them and check the list together before you sign."
-            width="1104"
-            height="621"
-          />
+          <picture>
+            <source
+              media="(max-aspect-ratio: 7/10)"
+              srcset="assets/film/move-portrait.webp"
+              data-film="assets/film/move-portrait.mp4?v=2"
+            />
+            <source
+              media="(min-aspect-ratio: 48/25)"
+              srcset="assets/film/move-cinema.webp"
+              data-film="assets/film/move-cinema.mp4?v=2"
+            />
+            <source
+              media="(min-aspect-ratio: 13/10)"
+              srcset="assets/film/move-wide.webp"
+              data-film="assets/film/move-wide.mp4?v=2"
+            />
+            <source
+              media="all"
+              srcset="assets/film/move-square.webp"
+              data-film="assets/film/move-square.mp4?v=2"
+            />
+            <img
+              class="move-still"
+              src="assets/film/opening.webp"
+              alt="We wrap your furniture, label each box and check the list before loading the truck. At your new home, we unpack, put things where you want them and check the list together before you sign."
+              width="1104"
+              height="621"
+            />
+          </picture>
           <video
             muted
             playsinline
             disablepictureinpicture
             preload="none"
             aria-hidden="true"
-            data-wide="assets/film/move-wide.mp4"
-            data-portrait="assets/film/move-portrait.mp4"
           ></video>
         </div>
         <a class="button move-quote" href="get-a-quote.html"

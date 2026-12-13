@@ -305,7 +305,7 @@ V shade(Hit h, V d, float ao, float lit) {
              1.f -
                  exp(-haze * max(0.f, h.depth - length(cam.eye - cam.target))));
 }
-void render(int W, int H, int samples, const char *name) {
+void render(int W, int H, int samples, const char *name, float horizon = .5f) {
   int N = W * H;
   V f = normalize(cam.target - cam.eye), x = normalize(cross(f, V(0, 1, 0))),
     y = cross(x, f);
@@ -316,7 +316,7 @@ void render(int W, int H, int samples, const char *name) {
 #pragma omp parallel for schedule(dynamic, 256)
   for (int i = 0; i < N; i++) {
     V d = normalize(f * focus + x * ((i % W - W * .5f + .5f) * unit) -
-                    y * ((i / W - H * .5f + .5f) * unit));
+                    y * ((i / W - H * horizon + .5f) * unit));
     dirs[i] = d;
     auto h = hits[i] = trace(cam.eye, d);
     lights[i] = h.type == GLOW ? Light{1, 1} : lighting(h, i * 7, samples);
