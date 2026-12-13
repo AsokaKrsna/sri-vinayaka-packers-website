@@ -950,9 +950,10 @@ details + .button {
 .move-still {
   display: block;
   width: min(100%, 1060px);
+  max-height: 72svh;
+  object-fit: contain;
   height: auto;
   margin: 16px auto;
-  mask-image: linear-gradient(transparent, black 22% 70%, transparent);
 }
 .move-quote {
   margin-inline: auto;
@@ -963,23 +964,27 @@ details + .button {
 
 /* Only the artwork stays in view. The quote and the rest of the homepage
    move with the document, even on fast scrolls or during a video seek. */
-.journey.moving {
-  --landing: max(5svh, 18px);
-  height: clamp(2500px, 630svh, 6500px);
+.journey.cinematic {
   padding: 0;
 }
-.moving .move-frame {
-  position: sticky;
-  top: 0;
+.journey.moving {
+  --landing: max(5svh, 18px);
+  /* The first screen shows the room. The rest sets the scroll distance. */
+  --travel: clamp(4520px, 1100svh, 11400px);
+  height: calc(100svh + var(--travel));
+}
+.cinematic .move-frame {
+  position: relative;
   width: 100%;
   height: 100dvh;
   overflow: clip;
   pointer-events: none;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
 }
-.moving #move-title,
+.moving .move-frame {
+  position: sticky;
+  top: 0;
+}
+.cinematic #move-title,
 .moving .move-still {
   position: absolute;
   width: 1px;
@@ -989,27 +994,19 @@ details + .button {
   white-space: nowrap;
   margin: 0;
 }
-/* Let the browser present the video directly. The two edge gradients
-   sit above it so changing frames need no canvas upload or CSS mask. */
-.moving video,
-.moving .move-frame::after {
-  grid-area: 1 / 1;
+/* The first frame and the film share the entire visible viewport, even
+   while the address bar on a phone is appearing or disappearing. */
+.cinematic:not(.moving) .move-still,
+.moving video {
   display: block;
-  width: min(100%, 171dvh);
-  height: min(100%, 68vw);
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
   object-fit: cover;
-}
-.moving .move-frame::after {
-  content: "";
-  position: relative;
-  background:
-    linear-gradient(to right, var(--paper), transparent 3% 97%, var(--paper)),
-    linear-gradient(var(--paper), transparent 5% 95%, var(--paper));
-}
-.moving.tall video,
-.moving.tall .move-frame::after {
-  width: min(100%, 59dvh);
-  height: min(100%, 202vw);
+  object-position: 50% 38%;
 }
 .moving .move-quote {
   position: absolute;
@@ -1033,7 +1030,7 @@ details + .button {
 @media (max-aspect-ratio: 4/5) {
   .journey.moving {
     --landing: 8svh;
-    height: 595svh;
+    --travel: 1030svh;
   }
 }
 
