@@ -1,9 +1,39 @@
-The website is serving on - <a href=https://srivinayakapackers.in/>srivinayakapackers.in</a>
+# Sri Vinayaka Packers & Movers
 
-## This website has been made in a simple HTML, CSS & JS file. 
- # It is a packers and movers company located in Vijaywada, Andhra Pradesh, India.
+Static site for [srivinayakapackers.in](https://srivinayakapackers.in/). Serve the checkout at the web root with `python3 -m http.server 3000 --bind 127.0.0.1`. No package installation or build step is needed to use the site.
 
-# The tools which has been used:
-  a.For responsiveness used the Bootstrap,     
-  b.For animation used the javascript library AOS (Animation on Scroll),       
-  c.For track user behavior used the Google Anlytics tool.
+## Before publishing
+
+- Run `python3 tests/site.py` from the root. It checks the sitemap, contact information, structured data, canonical URLs, links, fragments and local assets across all eight pages.
+- Confirm the phone, directions, crew size and historical move counts with the business. Keep the public contact details, each page’s MovingCompany object, business.jsonld and llms.txt consistent. The figures and individual Justdial review excerpts come from the original site. They are not a current platform average.
+- Check the real booking workflow with the owner. Pageclip handles estimate requests and Calendly handles scheduled calls. Verify the destination inbox and privacy disclosures. The analytics event quote_request_attempt records a submit attempt, not receipt or a booked job.
+- Keep the apex domain in CNAME and serve over HTTPS. Redirect alternate hosts and /index.html to the canonical root where supported. Serve MP4 as video/mp4 with byte ranges and cache static assets. Update cached assets when replacing them.
+- After release, submit sitemap.xml in Search Console and Bing Webmaster Tools. Inspect the homepage and three service guides, check the Google Business Profile against the public address, and link a verified review profile once identified. Track calls, qualified estimates and bookings separately. Review real customer questions when expanding the guides. No crawler file guarantees placement.
+- The six historic HTML include fragments are excluded from indexing. They are not site entry points.
+
+## Film
+
+The homepage follows native scrolling. The move takes about five screen heights, with more scroll distance for packing and handover than for the drive at the same playback duration. Only the artwork stays in view. The “Request a quote” link moves with the page as the handshake ends. With reduced motion, data saving, disabled JavaScript or a media error, the homepage shows an illustration and the same link. The scenes and city route are illustrative.
+
+The two ready-to-serve videos in `assets/film/` cover wide and portrait screens. Each has 433 frames at 30 fps followed by the same frames in reverse. In `assets/js/journey.js`, scrolling sets a destination. Native video playback covers the distance, with a single seek to the matching frame when direction changes. This works in browsers that cannot play video at a negative rate. The browser can stream the selected file from hosts with byte-range support.
+
+Run `CHROMIUM_PATH=/usr/bin/chromium node tests/journey.cjs` with the local server running and Playwright available to Node. Adjust the Chromium path for your machine. This checks presented frames, normal scrolling in both directions and navigation to the estimate form at desktop and phone sizes.
+
+### Rebuilding the artwork
+
+These tools are only needed when editing the 3D animation. On a Debian build machine, install a C++17 compiler with OpenMP, the Embree 4 and GLM development headers and libraries, Python with Pillow, DejaVu Sans, ImageMagick, FFmpeg with libx264, Node.js 18 or newer and npm. Allow at least 7 GB free under `/tmp`. Run from the repository root.
+
+```sh
+npm install --prefix /tmp/svpm-tools @napi-rs/canvas@0.1.100
+export NODE_PATH=/tmp/svpm-tools/node_modules
+cd studio
+mkdir -p /tmp/render
+python3 labels.py
+sh build.sh
+/tmp/film 1600 4 36 $(seq 0 432)
+sh stage.sh
+/tmp/film 1152 7 36 500 501 502 503
+sh images.sh
+```
+
+The camera in `studio/story.h` moves through 12 story units at 36 source frames per unit. `stage.sh` runs the matching depth pass, composites the moving type behind the subjects in `motion.cjs` and calls `encode.sh` to create both videos. Edit the title cues in `motion.cjs` and the inventory artwork in `labels.py`. Font licences are in `assets/fonts/`.
