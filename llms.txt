@@ -1,6 +1,6 @@
 # Sri Vinayaka Packers & Movers
 
-> A packing and moving business in Poranki, Vijayawada, Andhra Pradesh, India. The team handles household and office moves in Vijayawada and intercity transport across India.
+> Sri Vinayaka Packers & Movers is based in Poranki, Vijayawada, Andhra Pradesh, India. The team packs, transports and unpacks household goods and office equipment in Vijayawada and across India.
 
 ## Contact
 
@@ -10,14 +10,14 @@
 - [Contact and directions](https://srivinayakapackers.in/contact.html)
 - [Request an estimate](https://srivinayakapackers.in/get-a-quote.html)
 
-## Planning a move
+## Services and guides
 
-- [Overview and common questions](https://srivinayakapackers.in/): local moves, pricing factors, packing materials and fragile goods.
+- [Overview and common questions](https://srivinayakapackers.in/): local service, pricing, packing materials and fragile goods.
 - [Moving services](https://srivinayakapackers.in/services.html): packing, loading, transport, unloading and unpacking. Ask about individual tasks or smaller consignments.
 - [House shifting](https://srivinayakapackers.in/house-shifting-vijayawada.html): furniture and appliances, lift access and preparation.
-- [Office relocation](https://srivinayakapackers.in/office-relocation-vijayawada.html): desk inventory, equipment and access windows.
+- [Office relocation](https://srivinayakapackers.in/office-relocation-vijayawada.html): desk and equipment lists, building access and delivery times.
 - [Intercity transport](https://srivinayakapackers.in/intercity-movers-vijayawada.html): route planning, vehicle options and delivery arrangements.
 - [About the business and selected reviews](https://srivinayakapackers.in/about.html)
 - [Business facts in JSON-LD](https://srivinayakapackers.in/business.jsonld)
 
-Prices and delivery windows depend on the route, date, volume, access and services requested. Confirm availability and inclusions with the team. The film illustrates a sample move. The individual reviews quoted on the site do not establish an overall platform rating.
+Prices and delivery windows depend on the route, date, volume, access and services requested. Confirm availability and inclusions with the team. The film illustrates packing, transport and delivery. The individual reviews quoted on the site do not establish an overall platform rating.

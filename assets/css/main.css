@@ -228,7 +228,7 @@ blockquote,
 .hero h1 {
   font-size: min(8.65vw, 128px);
   line-height: 0.91;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.06em;
 }
 em {
   color: var(--blue);
@@ -314,19 +314,28 @@ em {
   width: 5%;
   right: 4%;
 }
+/* Rotate the whole band so the letters keep their original proportions. */
+.ribbon-slot {
+  overflow: clip;
+  padding-block: 1.65vw;
+  margin-top: -1.65vw;
+}
 .ribbon {
+  display: flex;
   position: relative;
   z-index: 1;
-  margin-bottom: 1.65vw;
-  overflow: auto;
+  margin-inline: -0.5vw;
+  overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
   background: var(--blue);
   color: white;
   border-block: 3px solid var(--ink);
-  transform: skewY(-1.8deg);
+  transform: rotate(-1.8deg);
   padding: 23px 0;
 }
 .ribbon div {
+  flex: none;
   width: max-content;
   min-width: 100%;
   display: flex;
@@ -338,7 +347,7 @@ em {
   display: flex;
   align-items: center;
   font: 700 clamp(25px, 2.55vw, 42px)/1 var(--display);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.025em;
   white-space: nowrap;
   gap: 2.5vw;
   padding-left: 2.5vw;
@@ -711,12 +720,7 @@ textarea {
     font-size: 14px;
   }
   .ribbon {
-    overflow: auto;
-    scrollbar-width: none;
     padding: 17px 0;
-  }
-  .ribbon div {
-    margin: 0;
   }
   .ribbon a {
     gap: 28px;
@@ -958,12 +962,13 @@ details + .button {
 .move-quote {
   margin-inline: auto;
 }
-.journey video {
+.journey video,
+.move-mast {
   display: none;
 }
 
-/* Only the artwork stays in view. The quote and the rest of the homepage
-   move with the document, even on fast scrolls or during a video seek. */
+/* Keep the name and phone within reach throughout the shot. The quote
+   moves with the document, even on fast scrolls or during a video seek. */
 .journey.cinematic {
   padding: 0;
 }
@@ -983,6 +988,40 @@ details + .button {
 .moving .move-frame {
   position: sticky;
   top: 0;
+}
+.cinematic .move-mast {
+  position: absolute;
+  inset: clamp(10px, 3dvh, 36px) clamp(12px, 3.5vw, 64px) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.move-mast a {
+  pointer-events: auto;
+}
+.move-mast .brand {
+  background: var(--paper);
+  padding: 4px 12px 4px 5px;
+  border-radius: 12px;
+  text-align: left;
+  gap: 7px;
+  font-size: clamp(17px, 2.7vmin, 23px);
+  letter-spacing: -0.045em;
+}
+.move-mast .logo {
+  width: clamp(38px, 6vmin, 52px);
+}
+.move-mast small {
+  font-size: 0.5em;
+  letter-spacing: 0.09em;
+  margin-top: 0.36em;
+}
+.move-mast .call {
+  font-size: clamp(14px, 2vmin, 17px);
+  min-height: 44px;
+  padding: 7px clamp(10px, 1.5vw, 21px);
+  gap: 7px;
+  border-radius: 12px;
 }
 .cinematic #move-title,
 .moving .move-still {
@@ -1021,11 +1060,37 @@ details + .button {
     transform 0.18s,
     box-shadow 0.18s;
 }
+@media (min-aspect-ratio: 11/10) and (max-aspect-ratio: 1299/1000) {
+  .journey.moving {
+    --landing: max(14px, 3svh);
+  }
+}
 .moving .move-quote.waiting:not(:focus) {
   opacity: 0;
   translate: 0 12px;
   pointer-events: none;
   transition: none;
+}
+/* At the handshake the wide cuts put the promise on the left wall.
+   Align its link to the same point after object-fit crops the picture. */
+@media (min-aspect-ratio: 13/10) {
+  .journey.moving {
+    --landing: 27svh;
+    --travel: clamp(4620px, 1122svh, 11650px);
+  }
+  .moving .move-quote {
+    margin: 0;
+    left: calc(50% - max(38vw, 60.8dvh));
+    right: auto;
+  }
+}
+@media (min-aspect-ratio: 48/25) {
+  .journey.moving {
+    --landing: 17svh;
+  }
+  .moving .move-quote {
+    left: calc(50% - max(39.1vw, 86.89dvh));
+  }
 }
 @media (max-aspect-ratio: 4/5) {
   .journey.moving {

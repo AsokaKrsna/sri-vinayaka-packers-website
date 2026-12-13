@@ -19,6 +19,8 @@ class Page(HTMLParser):
         self.links = []
         self.canonical = None
         self.headings = 0
+        self.detail = None
+        self.answers = set()
         self.url = url
         self.description = None
         raw = Path(urlparse(url).path[1:] or 'index.html').read_text()
@@ -26,6 +28,13 @@ class Page(HTMLParser):
         schema = json.loads(re.search(
             r'<script type="application/ld\+json">(.*?)</script>', raw, re.S)[1])
         graph = schema['@graph']
+        # Keep each answer published for search engines identical to the
+        # answer a customer sees when they expand the matching question.
+        for node in graph:
+            if node.get('@type') == 'FAQPage':
+                for entry in node['mainEntity']:
+                    pair = entry['name'] + ' ' + entry['acceptedAnswer']['text']
+                    assert pair in self.answers, (url, entry['name'])
         assert self.headings == 1, url
         assert self.canonical == url, (url, self.canonical)
         assert BUSINESS in graph, url
@@ -34,7 +43,18 @@ class Page(HTMLParser):
         assert 'tel:' + BUSINESS['telephone'] in self.links, url
         assert 'mailto:' + BUSINESS['email'] in self.links, url
 
+    def handle_data(self, data):
+        if self.detail is not None:
+            self.detail.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == 'details':
+            self.answers.add(' '.join(''.join(self.detail).split()))
+            self.detail = None
+
     def handle_starttag(self, tag, attrs):
+        if tag == 'details':
+            self.detail = []
         fields = dict(attrs)
         if 'id' in fields:
             assert fields['id'] not in self.ids, (self.url, fields['id'])
