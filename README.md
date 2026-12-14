@@ -27,23 +27,23 @@ Run `CHROMIUM_PATH=/usr/bin/chromium node tests/journey.cjs` with the local serv
 
 ### Rebuilding the artwork
 
-These tools are only needed when editing the 3D animation. On a Debian build machine, install a C++17 compiler with OpenMP, the Embree 4 and GLM development headers and libraries, Python with Pillow, DejaVu Sans, ImageMagick, FFmpeg with libx264, Node.js 18 or newer and npm. Allow at least 15 GB free under `/tmp`. Run from the repository root.
+These tools are only needed when editing the 3D animation. On a Debian build machine, install a C++17 compiler with OpenMP, the Embree 4 and GLM development headers and libraries, Python with Pillow, DejaVu Sans, ImageMagick, FFmpeg with libx264, Node.js 18 or newer and npm. Allow at least 28 GB free under `/tmp`. Run from the repository root.
 
 ```sh
 npm install --prefix /tmp/svpm-tools @napi-rs/canvas@0.1.100
 export NODE_PATH=/tmp/svpm-tools/node_modules
 cd studio
-mkdir -p /tmp/render /tmp/upright /tmp/cinema
+mkdir -p /tmp/render
 python3 labels.py
 sh build.sh
-/tmp/film 1600 4 36 $(seq 0 432)
-/tmp/film upright 3 36 $(seq 0 432)
-/tmp/film cinema 3 36 $(seq 0 432)
 sh stage.sh
+/tmp/film 1600 4 36 0 201
 /tmp/film 1152 7 36 500 501 502 503
 /tmp/film 2160 42 36 504
 /tmp/film 2400 48 36 505
 sh images.sh
 ```
 
-The camera in `studio/story.h` moves through 12 story units at 36 source frames per unit. `stage.sh` runs the matching foreground and actor passes, composites the type behind the subjects in `motion.cjs` and calls `encode.sh` to create the four videos and matching opening frames. The upright camera captures the sky and floor. The cinema camera extends the horizontal view. Both align with the central high-resolution render. Edit the title cues in `motion.cjs` and the inventory artwork in `labels.py`. Font licences are in `assets/fonts/`.
+The timeline in `studio/story.h` runs for 12 story units at 36 source frames per unit. The camera holds focus on the main action. The inventory sheet has a separate fixed camera. The renderer in `studio/plates.cpp` saves colour and coverage together so fine edges stay aligned. Its widest and tallest frames include extra scenery for different aspect ratios. The command `/tmp/plates set 4 1 150` renders frame 150 with four lighting samples at full resolution. Use `list` for an inventory shot.
+
+The compositor in `studio/motion.cjs` positions these frames and the captions for each cut. After editing the captions, run `node motion.cjs wide && sh encode.sh wide` from the studio directory to rebuild just the desktop video and opening image from the saved frames. Replace `wide` with `portrait`, `square` or `cinema` for the other layouts. Edit the inventory artwork in `labels.py`. Font licences are in `assets/fonts/`.

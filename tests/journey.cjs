@@ -195,6 +195,16 @@ async function check(browser, width, height, cut) {
   );
   await page.locator(".journey.moving").waitFor();
   assert.deepEqual([...videos], [`move-${cut}.mp4`]);
+  const dimensions = {
+    wide: [1920, 1200],
+    cinema: [1920, 864],
+    square: [1280, 1280],
+    portrait: [960, 1920],
+  };
+  assert.deepEqual(
+    await film.evaluate((v) => [v.videoWidth, v.videoHeight]),
+    dimensions[cut],
+  );
   assert(await film.evaluate(cover), "film does not fill screen");
   assert.equal(
     await film.evaluate(roomFits),
@@ -298,7 +308,7 @@ async function check(browser, width, height, cut) {
     { timeout: 16000 },
   );
   const peak = await page.evaluate(() => window.peakRate);
-  assert(peak > 0 && peak <= 1.81, "rapid scroll exceeded playback limit");
+  assert(peak > 0 && peak <= 1.31, "rapid scroll exceeded playback limit");
   const quote = scene.getByRole("link", { name: "Request a quote" });
   await page.waitForFunction(
     () => {

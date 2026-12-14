@@ -5,15 +5,15 @@ set -eu
 if [ "$#" -eq 0 ]; then set -- wide portrait square cinema; fi
 for variant do
   case "$variant" in
-    wide) size=1440x900; delivery=1280:800; quality=22 ;;
-    portrait) size=704x1408; delivery=640:1280; quality=22 ;;
-    square) size=960x960; delivery=900:900; quality=22 ;;
-    cinema) size=1440x648; delivery=1440:648; quality=22 ;;
+    wide) size=2112x1320; delivery=1920:1200 ;;
+    portrait) size=1080x2160; delivery=960:1920 ;;
+    square) size=1440x1440; delivery=1280:1280 ;;
+    cinema) size=2240x1008; delivery=1920:864 ;;
     *) exit 1 ;;
   esac
   # A lightweight first frame fills the screen while the film buffers.
   convert -depth 8 -size "$size" "rgba:/tmp/$variant/0000.rgba" \
-    -resize "${delivery%:*}" -quality 85 "../assets/film/move-$variant.webp"
+    -resize "${delivery%:*}" -quality 90 "../assets/film/move-$variant.webp"
   (
     cd "/tmp/$variant"
     for i in $(seq 0 432) $(seq 432 -1 0); do
@@ -22,6 +22,6 @@ for variant do
   ) | ffmpeg -nostdin -loglevel error -y -f rawvideo -pixel_format rgba \
     -video_size "$size" -framerate 30 -i pipe:0 -vf "scale=$delivery:flags=lanczos:out_color_matrix=bt709" \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -pix_fmt yuv420p \
-    -c:v libx264 -threads 4 -preset medium -crf "$quality" -g 30 -movflags +faststart \
+    -c:v libx264 -threads 4 -preset medium -crf 18 -g 30 -movflags +faststart \
     "../assets/film/move-$variant.mp4"
 done

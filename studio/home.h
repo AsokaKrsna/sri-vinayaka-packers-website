@@ -45,7 +45,7 @@ void art(V p, float s, int n) {
   }
 }
 void room(float t, float shrink, bool arrival) {
-  Group g(tr({0, -.21f * shrink, 0}));
+  Group g(tr({0, -.24f * shrink, 0}));
   for (int i = 0; i < 19; i++)
     box({0, -.074, i * .29 - 2.61}, {8.68, .148, .289},
         {i % 2 ? 0xeab780 : 0xeebf91, WOOD}, .005);
@@ -249,10 +249,15 @@ void household(float t, float truckX, bool arrive) {
     V p = mix(place, it.packed, lift);
     p.y += a * (i == 7 ? .32f : .67f);
     V dest = it.bay + V(truckX, .97, 0);
-    p = mix(p, dest, load);
-    p.y += sin(load * PI) * 1.53f;
-    p.z += sin(load * PI) * 1.93f;
-    p.y -= .21f * (1 - stage) * (1 - load);
+    // Carry the parcel along the open side of the van. Lift to shelf
+    // height before sliding it inside, keeping tall cartons below the roof.
+    p.y -= .21f * (1 - stage);
+    if (load > 0) {
+      const float up = e(load, 0, .56), in = e(load, .65, 1);
+      p = {mix(p.x, dest.x, e(load, 0, .84)),
+           mix(p.y, dest.y, up) + .14 * sin(PI * load),
+           mix(mix(p.z, 2.12f, e(load, 0, .38)), dest.z, in)};
+    }
     float yaw = it.yaw * (arrive ? -1 : 1) * (1 - lift) + a * .41f -
                 .25f * sin(load * PI);
     Group g(tr(p) * Y(yaw) * Z(a * .093));

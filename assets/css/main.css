@@ -1552,6 +1552,12 @@ details + .button {
   }
 }
 
+/* Short phones crop more of the bottom of the portrait frame. */
+@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 7/10) {
+  .journey.cinematic {
+    --landing: max(12px, 3svh);
+  }
+}
 @media (min-aspect-ratio: 13/10) and (max-width: 1100px) {
   .cinematic .move-quote {
     padding: 9px 14px;

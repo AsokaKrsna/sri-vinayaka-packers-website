@@ -1,3 +1,7 @@
 #!/bin/sh
 set -eu
-g++ -O3 -ffast-math -march=native -fopenmp -std=c++17 scene.cpp -l:libembree4.so.4 -o /tmp/film
+compile() {
+  g++ -O3 -ffast-math -march=native -fopenmp -std=c++17 "$1.cpp" -l:libembree4.so.4 -o "/tmp/$2"
+}
+compile scene film
+compile plates plates
