@@ -5,22 +5,19 @@
   const frame = story.querySelector(".move-frame");
   const quote = story.querySelector(".move-quote");
   const film = story.querySelector("video");
-  const motion = matchMedia(
-    "(prefers-reduced-motion: no-preference) and (min-height: 320px)",
-  );
-  if (navigator.connection?.saveData || !film.canPlayType("video/mp4")) return;
-
-  // Match the same shot as the responsive opening still. Only download
-  // that cut, and only when the visitor approaches the scene.
+  // Reserve the entire scroll distance before the network request. Show
+  // the opening picture in the pinned scene until a frame has decoded.
   const cuts = [...story.querySelectorAll("source[data-film]")].map(
     ({ media, dataset }) => ({ query: matchMedia(media), path: dataset.film }),
   );
-  story.classList.toggle("cinematic", motion.matches);
   const halfFrame = 1 / 60; // The two cuts run at 30 fps.
   let target = 0;
   let backwards = false;
-  const sources = new Map();
   let selected;
+  let request;
+  let objectUrl;
+  let deadline;
+  let retrying = false;
   let startedAt = 0;
   let loaded = false;
   let blocked = false;
@@ -88,32 +85,97 @@
     tick = requestAnimationFrame(follow);
   }
 
-  // Stream from hosts with byte-range support so a phone can start before
-  // the full clip arrives. Simple local servers return the entire file for
-  // the same request, which we can seek through as a blob.
-  async function source(path) {
-    if (path.startsWith("blob:")) return path;
-    const response = await fetch(path, { headers: { Range: "bytes=0-0" } });
-    if (response.status === 206) return path;
+  // Range requests let the browser stream just the selected film. A host
+  // without byte ranges returns the whole movie, which needs a blob URL
+  // for reliable reverse seeks. A retry also uses a local, seekable copy.
+  async function source(path, retry, signal) {
+    if (path.startsWith("blob:") || location.protocol === "file:") return path;
+    const response = await fetch(
+      path,
+      retry
+        ? { signal, cache: "reload" }
+        : { signal, headers: { Range: "bytes=0-0" } },
+    );
     if (!response.ok) throw Error("Movie unavailable");
-    return URL.createObjectURL(await response.blob());
+    if (!retry && response.status === 206) return path;
+    const data = await response.blob();
+    if (signal.aborted) return;
+    objectUrl = URL.createObjectURL(data);
+    return objectUrl;
   }
 
-  async function load(path) {
-    selected = path;
-    if (!sources.has(path))
-      sources.set(
-        path,
-        source(path).catch(() => path),
-      );
-    const src = await sources.get(path);
-    if (selected !== path || film.getAttribute("src") === src) return;
+  function clearSource() {
+    clearTimeout(deadline);
+    request?.abort();
     pause();
+    // Cancel the old decoder as well as fetch. Late events from the old
+    // camera angle must not mark the replacement as ready on rotation.
+    if (film.hasAttribute("src")) {
+      film.removeAttribute("src");
+      film.load();
+    }
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
     loaded = false;
     backwards = false;
-    film.preload = "auto";
-    film.muted = true;
-    film.src = src;
+    target = 0;
+    story.classList.remove("moving");
+  }
+
+  async function load(path, retry = false) {
+    clearSource();
+    selected = path;
+    retrying = retry;
+    story.classList.add("cinematic");
+    request = new AbortController();
+    const { signal } = request;
+    deadline = setTimeout(recover, retry ? 30000 : 12000);
+    try {
+      const src = await source(path, retry, signal);
+      if (signal.aborted) return;
+      film.muted = true;
+      film.src = src;
+      film.load();
+    } catch {
+      if (!signal.aborted) recover();
+    }
+  }
+
+  function recover() {
+    if (!story.classList.contains("cinematic")) return;
+    if (!retrying) {
+      load(selected, true);
+      return;
+    }
+    // Don't leave a visitor scrolling through a pinned still on a real
+    // media failure. Keep the illustration, text and quote link available.
+    clearSource();
+    story.classList.remove("cinematic");
+    film.dispatchEvent(new Event("unavailable"));
+  }
+
+  function selectCut() {
+    const { path } = cuts.find((cut) => cut.query.matches);
+    if (path !== selected) load(path);
+    schedule();
+  }
+
+  function ready() {
+    if (
+      loaded ||
+      film.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
+      !Number.isFinite(film.duration)
+    )
+      return;
+    clearTimeout(deadline);
+    loaded = true;
+    story.classList.add("moving");
+    // A late load, rotation or restored tab can start inside the story.
+    // Pick up the visitor's actual position without changing their scroll.
+    target = destination(story.getBoundingClientRect().top);
+    if (Math.abs(film.currentTime - target) > halfFrame)
+      film.currentTime = target;
+    schedule();
   }
 
   function destination(top) {
@@ -128,22 +190,9 @@
 
   function update() {
     pending = false;
-    if (document.hidden || !motion.matches) return pause();
-    const { top, bottom } = story.getBoundingClientRect();
-    const near = scrollY > 0 && top < innerHeight + 480 && bottom > 0;
-    if (near) {
-      const { path } = cuts.find((cut) => cut.query.matches);
-      if (path !== selected) load(path);
-    }
+    if (document.hidden) return pause();
     if (!loaded || film.seeking) return;
-    if (!story.classList.contains("moving")) {
-      // Do not push later content down when a visitor has already passed.
-      if (top < -innerHeight * 0.2 || quote === document.activeElement) return;
-      story.classList.add("moving");
-      schedule();
-      return;
-    }
-
+    const { top, bottom } = story.getBoundingClientRect();
     const next = destination(top);
     if (top >= innerHeight || bottom < 0) {
       pause();
@@ -184,36 +233,42 @@
     }
   }
 
-  function reset() {
-    pause();
-    loaded = false;
-    backwards = false;
-    target = 0;
-    story.classList.remove("moving", "cinematic");
-  }
-  film.addEventListener("loadeddata", () => {
-    loaded = true;
-    story.classList.toggle("cinematic", motion.matches);
-    if (story.classList.contains("moving")) {
-      // On rotation the new aspect ratio starts at the same scroll progress.
+  // Mobile browsers may suppress loadeddata. Seeking the opening frame
+  // once metadata arrives also wakes up a metadata-only preload.
+  film.addEventListener("loadedmetadata", () => {
+    if (!loaded && film.readyState === HTMLMediaElement.HAVE_METADATA) {
       film.currentTime = destination(story.getBoundingClientRect().top);
     }
+  });
+  film.addEventListener("loadeddata", ready);
+  film.addEventListener("canplay", () => {
+    ready();
+    if (loaded) clearTimeout(deadline);
+  });
+  // A stream can also lose its connection after the opening shot.
+  // Do not retry a paused film that is simply done preloading.
+  film.addEventListener("waiting", () => {
+    if (!loaded || film.paused) return;
+    clearTimeout(deadline);
+    deadline = setTimeout(() => {
+      if (!film.paused && film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)
+        recover();
+    }, 12000);
+  });
+  film.addEventListener("error", recover);
+  film.addEventListener("seeked", () => {
+    ready();
     schedule();
   });
-  film.addEventListener("error", reset);
-  film.addEventListener("seeked", schedule);
   addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", schedule);
+  addEventListener("resize", selectCut);
+  addEventListener("pageshow", selectCut);
+  addEventListener("online", () => {
+    if (!loaded) load(selected);
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
-    else schedule();
+    else selectCut();
   });
-  motion.addEventListener("change", () => {
-    story.classList.toggle("cinematic", motion.matches);
-    if (!motion.matches) {
-      pause();
-      story.classList.remove("moving");
-    } else schedule();
-  });
-  schedule();
+  selectCut();
 })();
