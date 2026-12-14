@@ -23,6 +23,7 @@ class Page(HTMLParser):
         self.answers = set()
         self.url = url
         self.description = None
+        self.questions = set()
         raw = Path(urlparse(url).path[1:] or 'index.html').read_text()
         self.feed(raw)
         schema = json.loads(re.search(
@@ -33,6 +34,7 @@ class Page(HTMLParser):
         for node in graph:
             if node.get('@type') == 'FAQPage':
                 for entry in node['mainEntity']:
+                    self.questions.add(entry['name'])
                     pair = entry['name'] + ' ' + entry['acceptedAnswer']['text']
                     assert pair in self.answers, (url, entry['name'])
         assert self.headings == 1, url
@@ -77,6 +79,15 @@ class Page(HTMLParser):
 assert BASE + 'sitemap.xml' in Path('robots.txt').read_text()
 pages = {url: Page(url) for url in URLS}
 assert len(pages) == len(URLS)
+assert len({page.description for page in pages.values()}) == len(pages)
+questions = [q for page in pages.values() for q in page.questions]
+assert len(questions) == len(set(questions)), 'Duplicate FAQ markup'
+for offer in BUSINESS['hasOfferCatalog']['itemListElement']:
+    service = offer['itemOffered']
+    assert service['provider']['@id'] == BUSINESS['@id']
+    endpoint = urlparse(service['url'])
+    target = BASE + endpoint.path[1:]
+    assert target in pages and (not endpoint.fragment or endpoint.fragment in pages[target].ids)
 for page in pages.values():
     for link in page.links:
         if not link.startswith(BASE):

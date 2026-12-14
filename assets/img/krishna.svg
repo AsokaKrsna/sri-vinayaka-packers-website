@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 1200 126"
+  fill="none"
+  stroke="#7092c4"
+  stroke-linejoin="round"
+  stroke-width="2"
+  preserveAspectRatio="xMidYMax meet"
+>
+  <defs>
+    <g id="pier">
+      <path
+        d="M0 82V68h64v14M6 82v21h6V82m40 0v21h6V82M18 68v-6h28v6M27 62v-5h10v5M24 82l16-14m-16 0 16 14"
+      />
+    </g>
+  </defs>
+  <path
+    opacity=".55"
+    d="M0 82q86-4 123-43Q155 6 228 55q22 17 47 16 60-50 107-23l48 26M694 82q36-38 110-36l57 13q26 3 84-29 57-32 127 17 51 34 128 35"
+  />
+  <circle cx="646" cy="49" r="36" fill="#ffb22b" stroke="none" />
+  <path
+    d="M0 82h1200M0 88h1200M69 82V65h29v17m12 0V57h13V45h11V29h6v16h11v12h13v25m14 0V66h29v16m10 0V59h16v23m769 0V52h21v30m7 0V40h33v42m8 0V55h22v27m10 0V64h25v18"
+  />
+  <g fill="#0b1b36">
+    <path stroke="none" d="M248 68h704v38H248z" />
+    <use href="#pier" x="248" />
+    <use href="#pier" x="312" />
+    <use href="#pier" x="376" />
+    <use href="#pier" x="440" />
+    <use href="#pier" x="504" />
+    <use href="#pier" x="568" />
+    <use href="#pier" x="632" />
+    <use href="#pier" x="696" />
+    <use href="#pier" x="760" />
+    <use href="#pier" x="824" />
+    <use href="#pier" x="888" />
+  </g>
+  <path
+    d="M248 82h704M248 88h704M49 103h1102M122 112h105m30 0h69m29 0h110m41 0h175m26 0h30m34 0h165m25 0h48m-604 10h97m64 0h27m-647 0h71"
+    stroke-linecap="round"
+  />
+</svg>

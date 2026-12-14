@@ -5,3 +5,5 @@ for asset in 500-home 501-office 502-intercity 503-quote; do
 done
 convert /tmp/render/0000.ppm -resize 1104 -quality 84 ../assets/film/opening.webp
 convert /tmp/render/0201.ppm -resize '1200x630^' -gravity center -extent 1200x630 -quality 89 ../assets/film/share.jpg
+# Branded truck and cartons, rendered with scene 504.
+convert /tmp/render/0504.ppm -transparent magenta -trim +repage -resize 1200 -quality 93 ../assets/film/fleet.webp

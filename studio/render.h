@@ -305,7 +305,7 @@ V shade(Hit h, V d, float ao, float lit) {
              1.f -
                  exp(-haze * max(0.f, h.depth - length(cam.eye - cam.target))));
 }
-void render(int W, int H, int samples, const char *name, float horizon = .5f) {
+void render(int W, int H, int samples, const char *name, float horizon = .5f, bool cutout = false) {
   int N = W * H;
   V f = normalize(cam.target - cam.eye), x = normalize(cross(f, V(0, 1, 0))),
     y = cross(x, f);
@@ -361,6 +361,11 @@ void render(int W, int H, int samples, const char *name, float horizon = .5f) {
                                    pow(float(i / W) / H - .5f, 2.f));
     c *= vignette;
     for (int k = 0; k < 3; k++) {
+      // Chroma key for the empty area beyond the studio plinth.
+      if (cutout && hits[i].depth >= 500) {
+        out[i * 3 + k] = k == 1 ? 0 : 255;
+        continue;
+      }
       float a = c[k];
       if (a > .68f)
         a = .68f + .32f * (1.f - exp(-3.125f * (a - .68f)));
