@@ -48,7 +48,7 @@ function preparePage() {
     const loaded = watchImage(image);
     if (
       image.matches(
-        "header .logo, .service-visual img, .contact-visual img, .loader-mascot, .box, .move-still",
+        "header .logo, .service-intro img, .loader-mascot, .box, .move-still",
       )
     ) {
       essentials.push(loaded.then(() => image.decode?.()));

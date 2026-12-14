@@ -121,7 +121,7 @@ void loft(std::initializer_list<vec4> rows, Paint finish) {
     vertex({p.y * x, p.x, p.w + p.z * z}, cross(around, up), uv);
   });
 }
-void characterHead(float t, bool mover, int skin, int hair) {
+void characterHead(float t, bool mover, int skin, int hair, float gaze = .008f) {
   loft({{-.174, .004, .005, .066},
         {-.168, .052, .055, .066},
         {-.14, .093, .11, .037},
@@ -143,7 +143,7 @@ void characterHead(float t, bool mover, int skin, int hair) {
     // A short upper lid and a catchlight keep the gaze readable in profile.
     Group eye(tr({a * .059, .012, .145}) * Y(a * .39));
     ball(V(0), {.026, .020 * blink, .010}, 0xfff5dc, 36);
-    const float look = (mover ? 1 : -1) * .008 - a * .0045;
+    const float look = (mover ? 1 : -1) * gaze - a * .0045;
     ball({look, 0, .005}, {.016, .019 * blink, .009}, 0x44221b, 32);
     ball({look, 0, .010}, {.011, .014 * blink, .006}, 0x160f17, 24);
     ball({look - .004, .006 * blink, .016}, {.004, .004 * blink, .002},

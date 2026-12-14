@@ -4,6 +4,85 @@ const assert = require("node:assert/strict");
 const base = new URL(process.argv[2] || "http://127.0.0.1:3000/");
 const preview = base.pathname.endsWith("/dev/");
 
+async function checkAbout(browser) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === base.origin
+      ? route.continue()
+      : route.abort(),
+  );
+  const url = new URL("about.html", base).href;
+  await page.goto(url);
+  await page.evaluate(() => document.fonts.ready);
+  const art = page.locator(".team-visual img");
+  await art.evaluate((img) => img.decode());
+  assert.match(await art.getAttribute("src"), /team\.webp$/);
+
+  // A floated image used to push just the statistics to the left on wide screens.
+  for (const [width, height] of [
+    [1884, 950],
+    [1366, 768],
+    [801, 720],
+    [800, 1024],
+    [390, 844],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const intro = await page.locator(".about-intro").boundingBox();
+    const proof = await page.locator(".proof").boundingBox();
+    const team = await page.locator(".split").boundingBox();
+    for (const section of [proof, team]) {
+      assert.equal(section.x, intro.x, "left edge at " + width);
+      assert.equal(section.width, intro.width, "section width at " + width);
+    }
+    assert(proof.y >= intro.y + intro.height);
+    assert(
+      await page.locator(".proof strong").evaluateAll((values) =>
+        values.every((number) => {
+          const label = new Range();
+          label.selectNodeContents(number.nextSibling);
+          return (
+            number.getBoundingClientRect().bottom <=
+            label.getBoundingClientRect().top
+          );
+        }),
+      ),
+      "numbers must stay above their labels at " + width,
+    );
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  }
+  await page.locator(".about-intro .jump").click();
+  await page.waitForURL(url + "#reviews");
+  await page.waitForFunction(() => {
+    const title = document
+      .querySelector("#reviews-title")
+      .getBoundingClientRect();
+    return (
+      title.top >=
+        document.querySelector("header").getBoundingClientRect().bottom &&
+      title.top < innerHeight
+    );
+  });
+  await page.locator(".about-intro .button").click();
+  await page.waitForURL(new URL("get-a-quote.html", base).href);
+  await page.locator("#estimate").waitFor();
+
+  // A failed request and retry should still leave visitors with an illustration.
+  await page.route("**/team.webp*", (route) => route.abort());
+  await page.goto(url);
+  await page
+    .locator('.team-visual img[src$="fleet.webp"]')
+    .evaluate((img) => img.decode());
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log(
+    "Passed About us layout, links and artwork fallback",
+    base.pathname,
+  );
+}
+
 async function exercise(browser, mobile) {
   const page = await browser.newPage(
     mobile
@@ -306,6 +385,7 @@ async function exercise(browser, mobile) {
     executablePath: process.env.CHROMIUM_PATH,
   });
   try {
+    await checkAbout(browser);
     await Promise.all([exercise(browser, true), exercise(browser, false)]);
   } finally {
     await browser.close();

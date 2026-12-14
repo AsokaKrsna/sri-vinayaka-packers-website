@@ -1064,9 +1064,6 @@ details p {
   max-width: 56ch;
   margin: 28px 0 0;
 }
-.page + .proof {
-  margin-top: 64px;
-}
 .contact,
 form {
   margin-block: 64px 100px;
@@ -1336,15 +1333,6 @@ details + .button {
     font-size: 13px;
   }
 }
-.emblem {
-  float: right;
-  width: min(22%, 240px);
-  margin: 0 0 2rem 3vw;
-}
-.emblem img {
-  width: 100%;
-  height: auto;
-}
 .estimate {
   padding-bottom: 8vw;
 }
@@ -1360,14 +1348,6 @@ details + .button {
   margin-bottom: 12px;
 }
 
-@media (max-width: 680px) {
-  .emblem {
-    float: none;
-    display: block;
-    width: 110px;
-    margin: 0 0 20px;
-  }
-}
 /* A single illustration and link until the scroll animation is available. */
 .journey {
   position: relative;
@@ -1840,7 +1820,7 @@ footer a:focus-visible,
   outline-color: var(--gold);
 }
 @supports (animation-timeline: view()) {
-  .proof strong,
+  .proof > div,
   .guide-detail > div > div,
   .guide-links a {
     animation: lift linear both;
@@ -2159,16 +2139,35 @@ footer a:focus-visible,
   }
 }
 
+.about-intro {
+  border-bottom: 0;
+}
+.about-intro + .proof {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-wrap: balance;
+}
+@media (min-width: 801px) {
+  .about-intro {
+    padding-block: clamp(40px, 6svh, 72px);
+  }
+  .about-intro + .proof {
+    padding-block: clamp(36px, 4.5svh, 56px);
+  }
+}
+.about-intro h1,
 .contact-intro h1 {
   word-spacing: 0.04em;
 }
 @media (min-width: 801px) and (max-width: 900px) {
+  .about-intro .actions,
   .contact-intro .actions {
     justify-content: flex-start;
     gap: 16px;
     font-size: 15px;
   }
 }
+.about-intro h1 em,
 .contact-intro h1 em {
   display: inline;
 }
@@ -2182,16 +2181,38 @@ footer a:focus-visible,
 .contact-intro .button .icon {
   fill: currentColor;
 }
+.team-visual,
 .contact-visual {
   position: relative;
   width: min(95%, 540px);
   margin-inline: auto;
   animation: pull-up 0.9s cubic-bezier(0.25, 0.75, 0.24, 1) both;
 }
+.team-visual {
+  max-width: max(360px, 57svh);
+}
+.team-visual img,
 .contact-visual img {
   display: block;
   width: 100%;
   height: auto;
+}
+.team-visual svg {
+  position: absolute;
+  top: 3%;
+  left: 47%;
+  width: 11%;
+  color: var(--blue);
+  stroke-dasharray: 1;
+  animation: draw-heart 0.85s 0.52s ease-out both;
+}
+@keyframes draw-heart {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 .contact-visual svg {
   position: absolute;
@@ -2218,8 +2239,21 @@ footer a:focus-visible,
   }
 }
 @media (max-width: 800px) {
+  .team-visual {
+    width: min(90%, 352px);
+    max-width: max(205px, 35svh);
+  }
   .contact-visual {
     width: min(75%, 300px);
+  }
+}
+@media (max-width: 800px) and (max-height: 620px) {
+  .about-intro {
+    gap: 20px;
+    padding-top: 8px;
+  }
+  .about-intro .actions {
+    margin-top: 22px;
   }
 }
 /* Keep the tallest quote in flow so reading never shifts the page. */

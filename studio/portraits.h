@@ -73,8 +73,82 @@ void contactDesk() {
   plant({.949, 0, .202}, .389);
 }
 
+// Two crew members carry the same padded trunk. The hands are placed
+// relative to its bottom corners, independently of the shoulder turns.
+void carrier(float side) {
+  const bool cap = side < 0;
+  const int skin = cap ? 0xb66941 : 0xc68154;
+  Paint polo(0x1754ca, LINEN);
+  const float yaw = -side * 1.08;
+  V at(side * .895, 0, .02);
+  M facing = tr(at) * Y(yaw);
+  {
+    Group body(facing);
+    for (float a : {-1.f, 1.f}) {
+      V hip(.112 * a, .878, 0), foot(.169 * a, .134, side * a * .138);
+      V knee = mix(foot, hip, .49f) + V(0, 0, .056);
+      rod(hip, knee, .116, navy, 36, .097);
+      ball(knee, V(.097), navy, 28);
+      rod(knee, foot, .097, navy, 36, .082);
+      Group shoe(tr(foot) * Y(a * .15));
+      box({0, -.021, .043}, {.211, .146, .376}, ink, .065);
+      ball({0, .023, -.016}, {.104, .092, .123}, ink, 32);
+      box({0, -.108, .043}, {.216, .051, .376}, 0x252940, .024);
+    }
+    loft({{.795, .166, .113, 0},
+          {.833, .224, .149, 0},
+          {.91, .233, .151, 0},
+          {.973, .218, .14, 0}},
+         navy);
+    uniform(true, polo, skin);
+    Group head(tr({0, 1.724, .016}) * Y(-yaw - side * .22 + .095) * X(-.136) *
+               Z(-side * .042) * S(1.10));
+    characterHead(12, cap, skin, 0x20171a, 0);
+  }
+  for (float a : {-1.f, 1.f}) {
+    V shoulder = V(facing * vec4(a * .232, 1.358, .011, 1));
+    float z = side * a;
+    V elbow(side * .856, 1.075, z * .358 + .059);
+    V wrist(side * .634, .835, z * .219 + .089);
+    sleeve(shoulder, elbow, polo, true);
+    rod(mix(shoulder, elbow, .735f), elbow, .074, skin, 28);
+    ball(elbow, V(.074), skin, 32);
+    rod(elbow, wrist, .074, skin, 32, .046);
+    ball(wrist, V(.047), skin, 28);
+    ball({side * .581, .813, wrist.z}, {.078, .04, .058}, skin, 28);
+    for (int i = 0; i < 4; i++) {
+      V root(side * .548, .811, wrist.z + z * (.036 - .024 * i));
+      finger(root, root + V(-side * .039, -.004, 0),
+             root + V(-side * .075, .002, 0), root + V(-side * .093, .018, 0),
+             .016, skin);
+    }
+    finger(wrist, wrist + V(.009 * side, .049, .021 * z),
+           wrist + V(-.04 * side, .086, .016 * z),
+           wrist + V(-.069 * side, .103, .012 * z), .023, skin);
+  }
+}
+void teamPortrait() {
+  cam = view({0, .94, 0}, {.68, 1.82, 6.8}, 3.42, 0);
+  cyl({0, -.045, 0}, 1.55, .09, gold, 192);
+  carrier(-1);
+  carrier(1);
+  {
+    Group trunk(tr({0, .833, .089}));
+    pack(0, {1.162, .61, .61}, 1, 1, 1, 0);
+    box({0, .241, .324}, {.618, .22, .02}, cream, .009);
+    decal({0, .241, .335}, .60, .189, 10);
+  }
+  plant({-1.23, 0, -.46}, .855);
+  Group stack(tr({1.084, 0, -.627}) * Y(-.37) * S(.565));
+  pack(4, {.99, .84, .81}, 1, 1, 1, 1);
+  Group upper(tr({-.035, .866, -.012}) * Y(.57));
+  pack(8, {.686, .60, .6}, 1, 1, 1, 1);
+}
+
 // Square studio compositions for the move guides and contact pages.
 void portrait(int id) {
+  if (id == 506)
+    return teamPortrait();
   if (id == 505)
     return contactDesk();
   if (id == 504) {
