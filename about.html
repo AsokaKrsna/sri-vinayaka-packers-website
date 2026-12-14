@@ -66,6 +66,12 @@
       property="og:image"
       content="https://srivinayakapackers.in/assets/film/share.jpg"
     />
+    <link
+      rel="preload"
+      as="image"
+      href="assets/img/vinayaka.svg"
+      fetchpriority="high"
+    />
     <link rel="icon" type="image/png" href="assets/img/vinayaka.png" />
     <link rel="apple-touch-icon" href="assets/img/vinayaka.png" />
     <link
@@ -75,7 +81,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/main.css?v=3" />
+    <link rel="stylesheet" href="assets/css/main.css?v=4" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -217,7 +223,7 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=3"></script>
+    <script defer src="assets/js/main.js?v=4"></script>
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-7HK8FTK888"
@@ -230,6 +236,8 @@
         ><img
           class="logo"
           src="assets/img/vinayaka.svg"
+          data-fallback="assets/img/vinayaka.png"
+          fetchpriority="high"
           width="160"
           height="160"
           alt=""
@@ -274,7 +282,13 @@
           class="emblem"
           href="assets/img/vinayaka.svg"
           aria-label="View the full-resolution Sri Vinayaka logo"
-          ><img src="assets/img/vinayaka.svg" alt="" width="160" height="160"
+          ><img
+            src="assets/img/vinayaka.svg"
+            data-fallback="assets/img/vinayaka.png"
+            fetchpriority="high"
+            alt=""
+            width="160"
+            height="160"
         /></a>
         <h1>About Sri Vinayaka</h1>
         <p>
@@ -398,6 +412,8 @@
             ><img
               class="logo"
               src="assets/img/vinayaka.svg"
+              data-fallback="assets/img/vinayaka.png"
+              fetchpriority="high"
               width="160"
               height="160"
               alt=""

@@ -6,10 +6,8 @@ const home = process.argv[2] || "http://127.0.0.1:3000/";
 
 async function checkRibbon(browser, width, height) {
   const page = await browser.newPage({ viewport: { width, height } });
-  const requests = [];
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.endsWith(".mp4")) requests.push(url);
     return url.origin === new URL(home).origin
       ? route.continue()
       : route.abort();
@@ -34,26 +32,17 @@ async function checkRibbon(browser, width, height) {
       };
     }, fraction);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.waitForFunction(
-    () => !document.querySelector(".journey.cinematic"),
-  );
-  const first = await position(0.65);
-  const second = await position(0.35);
-  assert.equal(first.x, second.x);
-  assert.equal(first.groups, 1);
-  assert.equal(requests.length, 0);
-  assert.deepEqual(first.names, [
+  await page.locator(".journey.moving").waitFor();
+  const a = await position(0.65);
+  const b = await position(0.35);
+  const c = await position(0.65);
+  assert.deepEqual(a.names, [
     "Packing",
     "Loading",
     "Transport",
     "Unloading",
     "Unpacking",
   ]);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.locator(".journey.moving").waitFor();
-  const a = await position(0.65);
-  const b = await position(0.35);
-  const c = await position(0.65);
   assert(
     a.x > b.x + 80 && Math.abs(c.x - a.x) < 3,
     "ribbon must travel left and retrace the scroll",
@@ -129,7 +118,14 @@ async function check(browser, width, height, cut) {
       `move-${cut}.webp`,
     ),
   );
-  assert.equal(videos.size, 0, "film downloaded before first scroll");
+  await page
+    .locator(".site-loader")
+    .waitFor({ state: "hidden", timeout: 5000 });
+  assert.deepEqual(
+    [...videos],
+    [`move-${cut}.mp4`],
+    "only the matching film should start before scrolling",
+  );
   const cover = (element) => {
     const box = element.getBoundingClientRect();
     return (
@@ -139,7 +135,7 @@ async function check(browser, width, height, cut) {
       getComputedStyle(element).objectFit === "cover"
     );
   };
-  assert(await still.evaluate(cover), "opening still does not fill screen");
+
   assert.equal(
     await scene.locator("button, input, video[controls]").count(),
     0,

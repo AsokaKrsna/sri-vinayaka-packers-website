@@ -1,124 +1,184 @@
-const menu = document.querySelector("#menu");
-const toggle = document.querySelector(".toggle");
-
-function setMenu(open) {
-  menu.classList.toggle("open", open);
-  toggle.setAttribute("aria-expanded", String(open));
-  if (open) menu.querySelector("a").focus();
+// Images can fail before this deferred script runs. Handle both an existing
+// error and an interruption later, including images with native lazy loading.
+function watchImage(image) {
+  return new Promise((resolve) => {
+    const picture = image.closest("picture");
+    let retried = false;
+    const done = () => {
+      image.removeEventListener("load", done);
+      image.removeEventListener("error", recover);
+      resolve();
+    };
+    function recover() {
+      if (!retried) {
+        retried = true;
+        const url = new URL(image.currentSrc || image.src);
+        url.searchParams.set("retry", "1");
+        const active =
+          picture &&
+          [...picture.querySelectorAll("source")].find(
+            (s) => matchMedia(s.media).matches,
+          );
+        if (active) active.srcset = url.href;
+        else image.src = url.href;
+      } else if (image.dataset.fallback) {
+        image.src = image.dataset.fallback;
+        delete image.dataset.fallback;
+      } else if (picture?.querySelector("source[srcset]")) {
+        // Fall back to the original opening illustration. The film keeps
+        // its own aspect ratio selection via the data-film attributes.
+        picture
+          .querySelectorAll("source")
+          .forEach((s) => s.removeAttribute("srcset"));
+      } else done();
+    }
+    image.addEventListener("load", done);
+    image.addEventListener("error", recover);
+    if (image.complete) {
+      if (image.naturalWidth) done();
+      else recover();
+    }
+  });
 }
 
-toggle.addEventListener("click", () =>
-  setMenu(!menu.classList.contains("open")),
-);
-document.addEventListener("click", (event) => {
-  if (!toggle.contains(event.target)) setMenu(false);
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && menu.classList.contains("open")) {
-    setMenu(false);
-    toggle.focus();
+function preparePage() {
+  const root = document.documentElement;
+  const essentials = [];
+  for (const image of document.images) {
+    const loaded = watchImage(image);
+    if (image.matches("header .logo, .loader-mascot, .box, .move-still")) {
+      essentials.push(loaded.then(() => image.decode?.()));
+    }
   }
-});
-
-const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-const box = document.querySelector(".box");
-const flight = document.querySelector(".flight");
-const shadow = document.querySelector(".shadow");
-const ribbon = document.querySelector(".ribbon");
-const steps = [...document.querySelectorAll(".story article")];
-const photos = document.querySelectorAll(".stack img");
-let current = -1;
-let pending = false;
-
-function updatePhotos() {
-  const focus = innerHeight * (innerWidth <= 560 ? 0.48 : 0.35);
-  const index = Math.max(
-    0,
-    steps.findLastIndex((step) => step.getBoundingClientRect().top < focus),
-  );
-  if (index !== current) {
-    steps.forEach((step, i) => {
-      step.classList.toggle("active", i === index);
-      photos[i].classList.toggle("current", i === index);
-    });
-    current = index;
-  }
-}
-
-// A second run of links fills the right edge as the original moves left.
-// Leave the native scroller available for swiping and keyboard navigation.
-function setupRibbon() {
-  const group = ribbon.firstElementChild;
-  const repeat = group.cloneNode(true);
-  repeat.setAttribute("aria-hidden", "true");
-  repeat.querySelectorAll("a").forEach((link) => (link.tabIndex = -1));
-  let previous;
-  function reset() {
-    if (motion.matches) ribbon.append(repeat);
-    else repeat.remove();
-    previous = undefined;
-    ribbon.scrollLeft = 0;
-  }
-  reset();
-  motion.addEventListener("change", reset);
-  return () => {
-    if (!motion.matches || ribbon.querySelector(":focus-visible")) return;
-    const { top, height } = ribbon.getBoundingClientRect();
-    const progress = Math.max(
-      0,
-      Math.min(1, (innerHeight - top) / (innerHeight + height)),
+  if (!root.classList.contains("preparing")) return;
+  const film = document.querySelector(".journey video");
+  if (film && film.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+    essentials.push(
+      new Promise((resolve) => {
+        film.addEventListener("loadeddata", resolve, { once: true });
+        film.addEventListener("canplay", resolve, { once: true });
+        film.addEventListener("unavailable", resolve, { once: true });
+      }),
     );
-    const offset = Math.round(group.offsetWidth * progress);
-    if (previous !== offset) ribbon.scrollLeft = offset;
-    previous = offset;
-  };
-}
-const updateRibbon = ribbon && setupRibbon();
+  }
 
-let previousDistance = -1;
-function updateScene() {
-  pending = false;
-  if (steps.length) updatePhotos();
-  if (updateRibbon) updateRibbon();
-  if (!box) return;
-  const distance = motion.matches
-    ? Math.min(Math.max(scrollY, 0), innerHeight)
-    : 0;
-  if (previousDistance === distance) return;
-  previousDistance = distance;
-  const stride = distance / 65;
-  const x = -distance * 0.065;
-  box.style.transform = `translate(${x}px, ${-Math.abs(Math.sin(stride)) * 13}px) rotate(${Math.sin(stride) * 4}deg)`;
-  shadow.style.transform = `translateX(${x}px) scaleX(${1 - Math.abs(Math.sin(stride)) * 0.1})`;
-  flight.style.transform = `translate(${distance * 0.15}px, ${-distance * 0.23}px) rotate(-10deg)`;
+  // Never wait on analytics, offscreen images or a full movie download.
+  // The independent deadline in the head also covers missing scripts.
+  const reveal = () => root.classList.remove("preparing");
+  addEventListener("scroll", reveal, { once: true, passive: true });
+  document.addEventListener("focusin", reveal, { once: true });
+  document.addEventListener("pointerdown", reveal, { once: true });
+  addEventListener("pagehide", reveal, { once: true });
+  essentials.push(
+    document.fonts.ready,
+    new Promise((resolve) => setTimeout(resolve, 750)),
+  );
+  Promise.allSettled(essentials).then(reveal);
 }
 
-function scheduleScene() {
-  if (pending) return;
-  pending = true;
-  requestAnimationFrame(updateScene);
+function setupMenu() {
+  const menu = document.querySelector("#menu");
+  const toggle = document.querySelector(".toggle");
+
+  function setMenu(open) {
+    menu.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) menu.querySelector("a").focus();
+  }
+
+  toggle.addEventListener("click", () =>
+    setMenu(!menu.classList.contains("open")),
+  );
+  document.addEventListener("click", (event) => {
+    if (!toggle.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menu.classList.contains("open")) {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
 }
 
-if (steps.length || box || ribbon) {
-  updateScene();
-  addEventListener("scroll", scheduleScene, { passive: true });
-  addEventListener("resize", scheduleScene);
-  motion.addEventListener("change", scheduleScene);
-  document.fonts.ready.then(scheduleScene);
+function setupScrollEffects() {
+  const box = document.querySelector(".box");
+  const flight = document.querySelector(".flight");
+  const shadow = document.querySelector(".shadow");
+  const ribbon = document.querySelector(".ribbon");
+  const steps = [...document.querySelectorAll(".story article")];
+  const photos = document.querySelectorAll(".stack img");
+  let current = -1;
+  let pending = false;
+
+  function updatePhotos() {
+    const focus = innerHeight * (innerWidth <= 560 ? 0.48 : 0.35);
+    const index = Math.max(
+      0,
+      steps.findLastIndex((step) => step.getBoundingClientRect().top < focus),
+    );
+    if (index !== current) {
+      steps.forEach((step, i) => {
+        step.classList.toggle("active", i === index);
+        photos[i].classList.toggle("current", i === index);
+      });
+      current = index;
+    }
+  }
+
+  // A second run of links fills the right edge as the original moves left.
+  // Leave the native scroller available for swiping and keyboard navigation.
+  function setupRibbon() {
+    const group = ribbon.firstElementChild;
+    const repeat = group.cloneNode(true);
+    repeat.setAttribute("aria-hidden", "true");
+    repeat.querySelectorAll("a").forEach((link) => (link.tabIndex = -1));
+    ribbon.append(repeat);
+    let previous;
+    return () => {
+      if (ribbon.querySelector(":focus-visible")) return;
+      const { top, height } = ribbon.getBoundingClientRect();
+      const progress = Math.max(
+        0,
+        Math.min(1, (innerHeight - top) / (innerHeight + height)),
+      );
+      const offset = Math.round(group.offsetWidth * progress);
+      if (previous !== offset) ribbon.scrollLeft = offset;
+      previous = offset;
+    };
+  }
+  const updateRibbon = ribbon && setupRibbon();
+
+  let previousDistance = -1;
+  function updateScene() {
+    pending = false;
+    if (steps.length) updatePhotos();
+    if (updateRibbon) updateRibbon();
+    if (!box) return;
+    const distance = Math.min(Math.max(scrollY, 0), innerHeight);
+    if (previousDistance === distance) return;
+    previousDistance = distance;
+    const stride = distance / 65;
+    const x = -distance * 0.065;
+    box.style.transform = `translate(${x}px, ${-Math.abs(Math.sin(stride)) * 13}px) rotate(${Math.sin(stride) * 4}deg)`;
+    shadow.style.transform = `translateX(${x}px) scaleX(${1 - Math.abs(Math.sin(stride)) * 0.1})`;
+    flight.style.transform = `translate(${distance * 0.15}px, ${-distance * 0.23}px) rotate(-10deg)`;
+  }
+
+  function scheduleScene() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(updateScene);
+  }
+
+  if (steps.length || box || ribbon) {
+    updateScene();
+    addEventListener("scroll", scheduleScene, { passive: true });
+    addEventListener("resize", scheduleScene);
+    document.fonts.ready.then(scheduleScene);
+  }
 }
 
-window.dataLayer = window.dataLayer || [];
-function gtag() {
-  window.dataLayer.push(arguments);
-}
-gtag("js", new Date());
-gtag("config", "G-7HK8FTK888");
-document.querySelectorAll('a[href^="tel:"]').forEach((link) => {
-  link.addEventListener("click", () => gtag("event", "click_to_call"));
-});
-
-const checklist = document.querySelector(".packing-list");
-if (checklist) {
+function setupChecklist(checklist) {
   const tasks = [...checklist.querySelectorAll("input")];
   const update = () => {
     const done = tasks.filter((item) => item.checked).length;
@@ -131,8 +191,7 @@ if (checklist) {
   update();
 }
 
-const estimate = document.querySelector("#estimate");
-if (estimate) {
+function setupEstimate(estimate) {
   const kind = new URLSearchParams(location.search).get("move");
   const select = estimate.elements.move_type;
   const item = [...select.options].find(
@@ -160,13 +219,30 @@ if (estimate) {
     gtag("event", "quote_request_attempt"),
   );
 }
-document
-  .querySelectorAll('a[href^="mailto:"], a[href^="https://calendly.com"]')
-  .forEach((link) => {
-    link.addEventListener("click", () =>
-      gtag(
-        "event",
-        link.protocol === "mailto:" ? "click_to_email" : "schedule_call",
-      ),
-    );
-  });
+
+function setupAnalytics() {
+  window.dataLayer = window.dataLayer || [];
+  gtag("js", new Date());
+  gtag("config", "G-7HK8FTK888");
+  const actions = [
+    ['a[href^="tel:"]', "click_to_call"],
+    ['a[href^="mailto:"]', "click_to_email"],
+    ['a[href^="https://calendly.com"]', "schedule_call"],
+  ];
+  for (const [selector, event] of actions) {
+    document.querySelectorAll(selector).forEach((link) => {
+      link.addEventListener("click", () => gtag("event", event));
+    });
+  }
+}
+
+function gtag() {
+  window.dataLayer.push(arguments);
+}
+
+preparePage();
+setupMenu();
+setupScrollEffects();
+document.querySelectorAll(".packing-list").forEach(setupChecklist);
+document.querySelectorAll("#estimate").forEach(setupEstimate);
+setupAnalytics();
