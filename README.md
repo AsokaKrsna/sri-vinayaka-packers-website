@@ -25,7 +25,7 @@ The four ready-to-serve cuts in `assets/film/` cover portrait, tablet, desktop a
 
 If the browser refuses playback, the page seeks to the requested video frame. While loading or if the media clock or decoder stops progressing, it can instead draw the correct pose from small WebP sheets. These are requested on demand for the current layout, with at most three adjacent sheets kept in the page cache. If both sources fail, the page releases the sticky section and keeps the quote link available.
 
-Run `CHROMIUM_PATH=/usr/bin/chromium node tests/journey.cjs` with the local server running and Playwright available to Node. Adjust the Chromium path for your machine. This checks the ribbon, reduced motion, call link, presented frames, scrolling in both directions, navigation to the estimate form, full-screen coverage and early video loading on all four layouts. Run the same command with `tests/loading.cjs` to simulate interrupted requests, late responses, blocked playback, stalled seeks and unresponsive decoders. Run `tests/interactions.cjs` for the navigation, review rotation, forms and back-to-top button. It intercepts every external request and simulates Apps Script error and success responses. Pass the local preview URL ending in `/dev/` to check that sending is disabled there.
+Run `CHROMIUM_PATH=/usr/bin/chromium node tests/journey.cjs` with the local server running and Playwright available to Node. Adjust the Chromium path for your machine. This checks the ribbon, reduced motion, call link, presented frames, scrolling in both directions, navigation to the estimate form, full-screen coverage and early video loading on all four layouts. Run the same command with `tests/loading.cjs` to simulate interrupted requests, late responses, blocked playback, stalled seeks and unresponsive decoders. Run `tests/interactions.cjs` for the About us layout and image fallback, navigation, review rotation, forms and back-to-top button. It intercepts every external request and simulates Apps Script error and success responses. Pass the local preview URL ending in `/dev/` to check that sending is disabled there.
 
 ### Rebuilding the artwork
 
@@ -43,6 +43,7 @@ sh stage.sh
 /tmp/film 1152 7 36 500 501 502 503
 /tmp/film 2160 42 36 504
 /tmp/film 2400 48 36 505
+/tmp/film 2880 48 36 506
 sh images.sh
 ```
 
