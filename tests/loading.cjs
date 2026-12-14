@@ -36,6 +36,127 @@ const waitForPage = (page) =>
     executablePath: process.env.CHROMIUM_PATH,
   });
   try {
+    // A slow optional script used to block the motion driver. Drop its
+    // first request too and ensure the retry can run independently.
+    let scripts = 0;
+    let finishReviews;
+    const held = new Promise((resolve) => {
+      finishReviews = resolve;
+    });
+    await run(
+      browser,
+      async function independentStartup(page) {
+        try {
+          await page.goto(home + "#reviews", { waitUntil: "commit" });
+          await page
+            .locator(".journey[data-started]")
+            .waitFor({ timeout: 4000 });
+          assert.equal(scripts, 2);
+          await page.locator(".journey").evaluate((s) => s.scrollIntoView());
+          await waitForMotion(page);
+          await page.evaluate(() => scrollBy(0, 700));
+          await page.waitForFunction(
+            () => document.querySelector("video").currentTime > 0.5,
+          );
+          assert.equal(await page.locator("canvas.move-backup").count(), 1);
+        } finally {
+          finishReviews();
+        }
+      },
+      async (route, url) => {
+        if (url.pathname.endsWith("reviews.js")) await held;
+        if (url.pathname.endsWith("journey.js") && ++scripts === 1) {
+          await route.abort();
+          return true;
+        }
+      },
+    );
+
+    const initial = [];
+    await run(
+      browser,
+      async function lazyDownloads(page) {
+        await page.goto(home);
+        await waitForPage(page);
+        assert(
+          !initial.some((p) =>
+            /(?:\.mp4|reviews\.js|transport\.jpg|delivery\.svg)$/.test(p),
+          ),
+          initial.join(", "),
+        );
+        assert.equal(
+          initial.filter((p) => p.endsWith("-standby.webp")).length,
+          1,
+        );
+        await page.locator(".journey").evaluate((s) => s.scrollIntoView());
+        await waitForMotion(page);
+        assert(initial.some((p) => p.endsWith("portrait.mp4")));
+        await page.locator("#reviews").evaluate((s) => s.scrollIntoView());
+        await page.locator("#reviews .quotes.rotating").waitFor();
+        assert(initial.some((p) => p.endsWith("reviews.js")));
+      },
+      async (_, url) => {
+        initial.push(url.pathname);
+      },
+    );
+
+    // Both the video and detailed sheets can hang indefinitely without
+    // producing an error. Compare the actual drawn pixels, not only a timer.
+    let resumeNetwork;
+    const offline = new Promise((resolve) => {
+      resumeNetwork = resolve;
+    });
+    await run(
+      browser,
+      async function delayedSheets(page) {
+        try {
+          await page.goto(home);
+          await waitForPage(page);
+          const samples = [];
+          for (const offset of [800, 4600, 800]) {
+            await page
+              .locator(".journey")
+              .evaluate(
+                (s, y) => scrollBy(0, s.getBoundingClientRect().top + y),
+                offset,
+              );
+            await page.waitForFunction(
+              (middle) => {
+                const backup = document.querySelector(".move-backup");
+                return (
+                  backup &&
+                  !backup.hidden &&
+                  +backup.dataset.pose > 90 === middle
+                );
+              },
+              offset === 4600,
+              { timeout: 2100 },
+            );
+            samples.push(
+              await page
+                .locator(".move-backup")
+                .evaluate((canvas) => canvas.toDataURL()),
+            );
+          }
+          assert(samples[0] !== samples[1] && samples[0] === samples[2]);
+        } finally {
+          resumeNetwork();
+        }
+        await waitForMotion(page);
+        await page
+          .locator(".move-backup")
+          .waitFor({ state: "hidden", timeout: 2400 });
+        assert(
+          await page
+            .locator("video")
+            .evaluate((v) => v.currentTime > 1 && v.currentTime < 1.5),
+        );
+      },
+      async (_, url) => {
+        if (/(\.mp4|-\d\d\.webp)$/.test(url.pathname)) await offline;
+      },
+    );
+
     let release;
     const delayed = new Promise((resolve) => {
       release = resolve;
@@ -102,10 +223,14 @@ const waitForPage = (page) =>
     await run(
       browser,
       async function recoverFailedAssets(page) {
-        await page.goto(home);
+        await page.goto(home + "#services");
         await waitForMotion(page);
         await waitForPage(page);
         assert.equal(attempts, 2);
+        await page.locator("footer .logo").scrollIntoViewIfNeeded();
+        await page.waitForFunction(
+          () => document.querySelector("footer .logo").naturalWidth > 0,
+        );
         const paths = await page
           .locator(".logo, .box, .loader-mascot, .move-still")
           .evaluateAll((images) =>
@@ -131,15 +256,17 @@ const waitForPage = (page) =>
 
     // Reproduce Chrome leaving play() pending with no rejection or waiting
     // event. Then simulate a seek that never completes on the way back.
-    for (const stuck of ["play", "seek"]) {
+    for (const stuck of ["play", "seek", "presentation"]) {
       await run(
         browser,
         async function silentStall(page) {
-          await page.goto(home);
+          await page.goto(home + "#services");
           await waitForMotion(page);
           await page.evaluate((stuck) => {
             const section = document.querySelector(".journey");
             const video = section.querySelector("video");
+            if (stuck === "presentation")
+              video.requestVideoFrameCallback = () => 0;
             if (stuck === "play") video.play = () => new Promise(() => {});
             section.scrollIntoView({ behavior: "instant" });
             scrollBy(0, 850);
@@ -233,15 +360,16 @@ const waitForPage = (page) =>
     await run(
       browser,
       async function mediaOutage(page) {
-        await page.goto(home);
-        await waitForPage(page);
-        assert.equal(failed, 2);
+        await page.goto(home + "#services");
+        await page.locator(".journey[data-started]").waitFor();
+
         await page
           .locator(".journey")
           .evaluate((s) => s.scrollIntoView({ behavior: "instant" }));
         await page
           .locator(".journey:not(.cinematic)")
           .waitFor({ timeout: 3000 });
+        assert.equal(failed, 2);
         assert(await page.locator(".move-quote").isVisible());
         assert(
           await page
@@ -252,7 +380,7 @@ const waitForPage = (page) =>
         await waitForMotion(page);
       },
       async (route, url) => {
-        if (/move-\w+-\d+\.webp$/.test(url.pathname)) {
+        if (/move-\w+-(?:\d+|standby)\.webp$/.test(url.pathname)) {
           await route.abort();
           return true;
         }
