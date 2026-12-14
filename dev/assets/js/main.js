@@ -84,19 +84,50 @@ function setupMenu() {
   const shell = document.querySelector(".nav-shell");
   const toggle = shell.querySelector(".toggle");
   const menu = shell.querySelector("nav");
-  const desktop = matchMedia("(min-width: 860px) and (hover: hover)");
-  function setMenu(open) {
+  const header = shell.closest("header");
+  const desktop = matchMedia("(min-width: 851px)");
+  const hover = matchMedia("(hover: hover)");
+  const top = document.querySelector(".top-link");
+  let compact;
+  const alwaysOpen = () => desktop.matches && !compact;
+
+  function setMenu(expanded) {
+    const open = alwaysOpen() || expanded;
     shell.classList.toggle("open", open);
     menu.inert = !open;
     toggle.setAttribute("aria-expanded", String(open));
   }
+
+  function updateHeader() {
+    top.hidden = scrollY < innerHeight * 0.85;
+    const scrolled = scrollY > 32;
+    if (compact === scrolled) return;
+    compact = scrolled;
+    header.classList.toggle("compact", compact);
+    // Let a keyboard user finish following a link during the transition.
+    setMenu(menu.contains(document.activeElement));
+  }
+
+  updateHeader();
   shell.classList.add("interactive");
-  setMenu(false);
+  addEventListener("scroll", updateHeader, { passive: true });
+  addEventListener("pageshow", updateHeader);
+  desktop.addEventListener("change", () => setMenu(false));
   shell.querySelector(".brand").addEventListener("pointerenter", (event) => {
-    if (desktop.matches && event.pointerType === "mouse") setMenu(true);
+    if (
+      compact &&
+      desktop.matches &&
+      hover.matches &&
+      event.pointerType === "mouse"
+    )
+      setMenu(true);
   });
   shell.addEventListener("pointerleave", () => {
-    if (desktop.matches && !shell.contains(document.activeElement))
+    if (
+      desktop.matches &&
+      hover.matches &&
+      !shell.contains(document.activeElement)
+    )
       setMenu(false);
   });
   toggle.addEventListener("click", () => setMenu(menu.inert));
@@ -108,19 +139,11 @@ function setupMenu() {
     if (!shell.contains(event.target)) setMenu(false);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !menu.inert) {
+    if (event.key === "Escape" && !alwaysOpen() && !menu.inert) {
       setMenu(false);
       toggle.focus();
     }
   });
-  desktop.addEventListener("change", () => setMenu(false));
-
-  const top = document.querySelector(".top-link");
-  const showTop = () => {
-    top.hidden = scrollY < innerHeight * 0.85;
-  };
-  showTop();
-  addEventListener("scroll", showTop, { passive: true });
   top.addEventListener("click", (event) => {
     event.preventDefault();
     window.scrollTo({ top: 0, behavior: "smooth" });

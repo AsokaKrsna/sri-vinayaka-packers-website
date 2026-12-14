@@ -272,16 +272,25 @@ small {
   text-transform: uppercase;
   margin-top: 5px;
 }
-/* One persistent masthead, including over the film. Outside the two
-   controls it lets pointer events pass through to the page. */
+/* Reserve the opening height so folding the menu never shifts the page
+   or changes the scroll position of the film. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 8;
-  height: clamp(74px, 11svh, 104px);
-  padding-inline: clamp(12px, 3.5vw, 64px);
+  --header-height: 106px;
+  --compact-height: clamp(74px, 11svh, 104px);
+  --gutter: max(6.5%, 50% - 645px);
+  --fold: 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  height: var(--header-height);
+  padding-inline: var(--gutter);
   justify-content: space-between;
   pointer-events: none;
+  transition: padding var(--fold);
+}
+.site-header.compact {
+  padding-inline: clamp(12px, 3.5vw, 64px);
+  padding-bottom: max(0px, var(--header-height) - var(--compact-height));
 }
 .site-header > * {
   pointer-events: auto;
@@ -291,33 +300,60 @@ small {
   align-items: center;
   position: relative;
   min-width: 0;
-  background: var(--paper);
   border-radius: 15px;
+  transition:
+    flex-grow var(--fold),
+    box-shadow 0.25s,
+    background 0.25s;
+}
+.nav-shell .brand {
+  transition:
+    font-size var(--fold),
+    padding var(--fold),
+    gap var(--fold);
+}
+.nav-shell .logo {
+  transition: width var(--fold);
+}
+.compact .nav-shell {
+  background: var(--paper);
   box-shadow:
     0 3px 16px #29334410,
     0 0 0 1px #0b245012;
 }
-.nav-shell .brand {
+.compact .brand {
   gap: 7px;
   padding: 5px 10px 5px 6px;
   font-size: clamp(17px, 2.5vmin, 22px);
   letter-spacing: -0.045em;
 }
-.nav-shell .logo {
+.compact .logo {
   width: clamp(38px, 6vmin, 53px);
 }
-.nav-shell small {
+.compact small {
   font-size: 0.5em;
   letter-spacing: 0.09em;
   margin-top: 0.36em;
 }
 .site-header .call {
+  font-size: 17px;
+  padding: 12px 23px;
+  gap: 10px;
+  white-space: nowrap;
+  transition:
+    padding var(--fold),
+    font-size var(--fold),
+    gap var(--fold),
+    margin-right var(--fold),
+    transform 0.18s,
+    box-shadow 0.18s;
+}
+.compact .call {
   font-size: clamp(14px, 2vmin, 17px);
   min-height: 44px;
   padding: 7px clamp(10px, 1.5vw, 21px);
   gap: 7px;
   border-radius: 12px;
-  white-space: nowrap;
 }
 .toggle {
   display: none;
@@ -327,9 +363,16 @@ small {
   height: 44px;
   padding: 0;
 }
-.interactive .toggle {
+.compact .interactive .toggle {
   display: grid;
   place-items: center;
+  animation: reveal-toggle 0.21s 0.09s both;
+}
+@keyframes reveal-toggle {
+  from {
+    opacity: 0;
+    translate: 5px 0;
+  }
 }
 .toggle span,
 .toggle span:after {
@@ -353,11 +396,37 @@ small {
   transform: rotate(-90deg);
 }
 nav {
-  gap: clamp(16px, 2vw, 36px);
+  gap: clamp(22px, 3vw, 54px);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 17px;
   white-space: nowrap;
-  padding-inline: 12px 24px;
+}
+@media (min-width: 851px) {
+  .site-header:not(.compact) .nav-shell {
+    flex-grow: 1;
+  }
+  .nav-shell nav {
+    margin-inline: auto;
+  }
+  .site-header:not(.compact) .interactive nav {
+    --show-delay: 0.1s;
+  }
+  .compact .interactive:not(.open) nav {
+    --fade: 0.12s;
+  }
+  .site-header:not(.compact) nav a {
+    padding-block: 11px;
+  }
+  .site-header:not(.compact) nav a:after {
+    height: 4px;
+    border-radius: 80% 20%;
+    transform: rotate(-3deg);
+  }
+  .compact nav {
+    padding-inline: 12px 24px;
+    font-size: 16px;
+    gap: clamp(16px, 2vw, 36px);
+  }
 }
 nav a {
   position: relative;
@@ -380,15 +449,17 @@ nav a:is([aria-current], :hover, :focus-visible):after {
 }
 .interactive nav {
   transition:
-    opacity 0.26s,
+    opacity var(--fade, 0.26s) var(--show-delay, 0s),
     max-width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
     padding 0.38s,
-    visibility 0.38s;
+    visibility 0s var(--hide-delay, 0s);
   max-width: 630px;
   overflow: clip;
   overflow-clip-margin: 7px;
 }
+/* Enable Tab immediately on open. Only delay visibility on close. */
 .interactive:not(.open) nav {
+  --hide-delay: 0.26s;
   max-width: 0;
   padding-inline: 0;
   opacity: 0;
@@ -426,7 +497,52 @@ nav a:is([aria-current], :hover, :focus-visible):after {
     opacity: 0;
   }
 }
-@media (max-width: 859px) {
+@media (max-width: 1050px) {
+  .site-header {
+    --gutter: 5%;
+  }
+  .site-header:not(.compact) .call {
+    padding: 10px 14px;
+  }
+  nav {
+    gap: 18px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 850px) {
+  .site-header {
+    --header-height: 84px;
+    --toggle-space: 60px;
+  }
+  .site-header:not(.compact) .nav-shell {
+    position: static;
+  }
+  .site-header:not(.compact) .interactive + .call {
+    margin-right: var(--toggle-space);
+  }
+  .interactive .toggle {
+    display: grid;
+    place-items: center;
+  }
+  .site-header:not(.compact) .toggle {
+    position: absolute;
+    right: var(--gutter);
+    animation: reveal-toggle 0.21s 0.09s both;
+  }
+  .site-header:not(.compact) .toggle span,
+  .site-header:not(.compact) .toggle span:after {
+    width: 26px;
+    height: 3px;
+  }
+  .site-header:not(.compact) .interactive nav {
+    top: 100%;
+    left: var(--gutter);
+    width: 90%;
+    max-width: none;
+    padding: 16px;
+    border: 2px solid;
+    box-shadow: 4px 4px;
+  }
   .interactive nav {
     position: absolute;
     top: calc(100% + 8px);
@@ -445,7 +561,7 @@ nav a:is([aria-current], :hover, :focus-visible):after {
     transition:
       opacity 0.24s,
       translate 0.24s,
-      visibility 0.24s;
+      visibility 0s var(--hide-delay, 0s);
   }
   .interactive:not(.open) nav {
     max-width: none;
@@ -470,10 +586,32 @@ nav a:is([aria-current], :hover, :focus-visible):after {
     flex-wrap: wrap;
   }
 }
+@media (max-width: 560px) {
+  .site-header {
+    --header-height: 72px;
+    --toggle-space: 43px;
+  }
+  .site-header:not(.compact) .toggle {
+    width: 34px;
+  }
+  .site-header:not(.compact) .call {
+    font-size: 14px;
+    padding: 9px 11px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+}
 @media (max-width: 365px) {
-  .site-header .call {
+  .site-header .call,
+  .site-header:not(.compact) .call {
     font-size: 13px;
     padding: 7px 10px;
+  }
+  .site-header:not(.compact) .logo {
+    width: 39px;
+  }
+  .site-header:not(.compact) small {
+    font-size: 8px;
   }
   .nav-shell .brand {
     padding-right: 0;
@@ -483,12 +621,12 @@ nav a:is([aria-current], :hover, :focus-visible):after {
 }
 @media (max-height: 510px) {
   .site-header {
-    height: 60px;
+    --compact-height: 60px;
   }
-  .nav-shell .brand {
+  .compact .brand {
     font-size: 15px;
   }
-  .nav-shell .logo {
+  .compact .logo {
     width: 33px;
   }
   .top-link {
@@ -1290,7 +1428,7 @@ details + .button {
 .trust-mark {
   display: none;
   position: absolute;
-  color: #063f34;
+  color: #005331;
   font-family: var(--display);
   font-weight: 800;
   left: 50%;
@@ -1298,7 +1436,11 @@ details + .button {
   width: min(16vw, 15dvh);
   translate: -50% -50%;
   rotate: -13deg;
-  mix-blend-mode: multiply;
+}
+@media (min-width: 900px) {
+  .handover .seal-ink {
+    filter: url(#dry-ink);
+  }
 }
 .handover .trust-mark {
   display: block;
@@ -1330,7 +1472,7 @@ details + .button {
 @media (max-aspect-ratio: 7/10) {
   .trust-mark {
     top: calc(38% + max(27vw, 13.5dvh));
-    width: 22vw;
+    width: 23vw;
   }
 }
 @media (min-aspect-ratio: 13/10) {

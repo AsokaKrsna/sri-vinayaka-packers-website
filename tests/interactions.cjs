@@ -33,12 +33,53 @@ async function exercise(browser, mobile) {
   const open = async (path) => page.goto(new URL(path, base).href);
   const toggle = page.locator(".toggle");
   await open("services.html");
-  if (mobile) await toggle.tap();
-  else await page.locator("header .brand").hover();
-  await page.locator("nav a").first().waitFor();
+  const nav = page.locator("header nav");
+  const header = page.locator("header");
+  const checkOpening = async () => {
+    await page.locator("header:not(.compact)").waitFor();
+    assert.equal(await toggle.isVisible(), mobile);
+    assert.equal(await nav.evaluate((n) => n.inert), mobile);
+    if (mobile) {
+      await toggle.tap();
+      await nav.waitFor();
+      await page.keyboard.press("Escape");
+    } else {
+      await page.keyboard.press("Escape");
+      assert.equal(await nav.getByRole("link").count(), 5);
+    }
+  };
+  await checkOpening();
+  const height = await header.evaluate((h) => h.offsetHeight);
+  await page.evaluate(() => scrollTo(0, 150));
+  await page.locator("header.compact").waitFor();
+  await nav.waitFor({ state: "hidden" });
+  assert.equal(await header.evaluate((h) => h.offsetHeight), height);
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  // Use viewport coordinates. Locator.hover can scroll sticky elements
+  // back to their original position and re-open the full navigation.
+  const target = mobile ? toggle : page.locator("header .brand");
+  const box = await target.boundingBox();
+  const pointer = [box.x + box.width / 2, box.y + box.height / 2];
+  if (mobile) await page.touchscreen.tap(...pointer);
+  else await page.mouse.move(...pointer);
+  await nav.waitFor();
+  assert.equal(await page.evaluate(() => scrollY), 150);
   assert.equal(await toggle.getAttribute("aria-expanded"), "true");
   await page.keyboard.press("Escape");
   assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  if (!mobile) {
+    await nav.waitFor({ state: "hidden" });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    assert(
+      await nav
+        .locator("a")
+        .first()
+        .evaluate((link) => link === document.activeElement),
+    );
+    await page.keyboard.press("Escape");
+  }
   await page.locator(".jump").click();
   assert(
     await page
@@ -49,6 +90,7 @@ async function exercise(browser, mobile) {
   await page.locator(".top-link").click();
   await page.waitForFunction(() => scrollY === 0);
   assert.equal(new URL(page.url()).hash, "");
+  await checkOpening();
   await page.mouse.move(0, 0);
   await open(mobile ? "about.html#reviews" : "#reviews");
   const active = page.locator(".quotes .current");
