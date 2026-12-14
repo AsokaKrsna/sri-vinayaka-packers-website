@@ -52,7 +52,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/main.css?v=6" />
+    <link rel="stylesheet" href="assets/css/main.css?v=7" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -228,13 +228,11 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=6"></script>
+    <script defer src="assets/js/main.js?v=7"></script>
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-7HK8FTK888"
     ></script>
-    <link rel="stylesheet" href="https://s.pageclip.co/v1/pageclip.css" />
-    <script defer src="https://s.pageclip.co/v1/pageclip.js"></script>
   </head>
   <body id="top">
     <a class="skip" href="#main">Skip to content</a>
@@ -294,7 +292,7 @@
         </p>
       </div>
       <form
-        class="wrap pageclip-form"
+        class="wrap"
         id="estimate"
         action="https://send.pageclip.co/QPaD9f8zRmJ71Qcr9AqZuA1xUX5eiwEh/get_a_quote_SVPM_webpage"
         method="post"
@@ -364,8 +362,9 @@
           contact details to discuss your estimate. You don’t need to share a
           door number or ID.
         </p>
+        <p class="full" id="estimate-status" role="status"></p>
         <div class="actions">
-          <button class="button pageclip-form__submit" type="submit">
+          <button class="button request-estimate" type="submit">
             <span>Request quote</span>
             <svg
               class="icon"
@@ -398,6 +397,34 @@
           >
         </div>
       </form>
+      <section
+        id="estimate-sent"
+        class="wrap"
+        hidden
+        tabindex="-1"
+        aria-labelledby="sent-title"
+      >
+        <svg aria-hidden="true" viewBox="0 0 56 56">
+          <circle cx="28" cy="28" r="28" fill="#005331" />
+          <path
+            d="M14 28l10 10 19-21"
+            fill="none"
+            stroke="white"
+            stroke-width="5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            pathLength="1"
+          />
+        </svg>
+        <div>
+          <h2 id="sent-title">Quote request sent</h2>
+          <p>
+            Thank you. We’ll call you to confirm the details and give you an
+            estimate.
+          </p>
+          <a class="number" href="tel:+919966416323">Call +91 99664 16323</a>
+        </div>
+      </section>
     </main>
     <footer class="site-footer">
       <div class="wrap">
@@ -478,6 +505,14 @@
             height="126"
             loading="lazy"
             alt=""
+          />
+          <img
+            class="delivery-truck"
+            src="assets/img/delivery.svg"
+            width="156"
+            height="72"
+            alt=""
+            loading="lazy"
           />
         </div>
         <div class="colophon">

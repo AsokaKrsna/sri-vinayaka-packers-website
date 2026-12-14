@@ -94,6 +94,48 @@ async function checkMast(page) {
   );
 }
 
+// The video element can fill the viewport even when the front of the
+// room has been cropped away. Sample the actual opening, packing and
+// unpacked frames after applying the same cover crop as the browser.
+async function roomFits(video) {
+  const film = document.createElement("video");
+  film.muted = true;
+  film.src = video.currentSrc;
+  const canvas = document.createElement("canvas");
+  canvas.width = video.clientWidth;
+  canvas.height = video.clientHeight;
+  const { width, height } = canvas;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
+  const w = video.videoWidth * scale,
+    h = video.videoHeight * scale;
+  const [x, y] = getComputedStyle(video)
+    .objectPosition.split(" ")
+    .map((value) => parseFloat(value) / 100);
+  for (const frame of [0, 56, 350]) {
+    await new Promise((resolve, reject) => {
+      film.onerror = reject;
+      film.onseeked = resolve;
+      film.currentTime = (frame + 0.5) / 30;
+    });
+    ctx.drawImage(film, (width - w) * x, (height - h) * y, w, h);
+    // On these three wide shots there should be paper on every edge.
+    const edges = [
+      [0, 0, width, 1],
+      [0, height - 1, width, 1],
+      [0, 0, 1, height],
+      [width - 1, 0, 1, height],
+    ];
+    for (const edge of edges) {
+      const pixels = ctx.getImageData(...edge).data;
+      for (let i = 0; i < pixels.length; i += 4)
+        if (pixels[i] < 220 || pixels[i + 1] < 210 || pixels[i + 2] < 197)
+          return frame;
+    }
+  }
+  return null;
+}
+
 async function check(browser, width, height, cut) {
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
@@ -154,6 +196,11 @@ async function check(browser, width, height, cut) {
   await page.locator(".journey.moving").waitFor();
   assert.deepEqual([...videos], [`move-${cut}.mp4`]);
   assert(await film.evaluate(cover), "film does not fill screen");
+  assert.equal(
+    await film.evaluate(roomFits),
+    null,
+    "room extends beyond " + cut + " frame",
+  );
   await checkMast(page);
   const travel = await scene.evaluate(
     (s) =>

@@ -99,6 +99,45 @@ void rightHand(V wrist, M orientation, float closed, int skin) {
   finger({-.015, .036, -.052}, joint, pad, tip, .026, skin);
 }
 
+void characterHead(float t, bool mover, int skin, int hair) {
+  ball({0, .027, 0}, {.162, .199, .165}, skin, 40);
+  ball({0, -.031, .03}, {.146, .146, .152}, skin, 40);
+  for (float a : {-1.f, 1.f}) {
+    ball({a * .156, -.005, 0}, {.034, .051, .035}, skin);
+    ball({a * .164, -.006, .012}, {.024, .032, .027}, 0x974627);
+    float blink = 1 - .95f * pulse(t, 11.43, 11.49, 11.51, 11.58);
+    ball({a * .065, .017, .153}, {.02, .021 * blink, .014}, hair);
+    ball({a * .061, .023, .166}, {.005, .005 * blink, .004}, cream);
+    line({{a * .035, .056, .151},
+          {a * .067, .067, .143},
+          {a * .096, .059, .126}},
+         .009, hair);
+  }
+  ball({0, -.016, .18}, {.034, .03, .034}, skin);
+  for (int i = -10; i < 11; i++) {
+    float x = i * .0063f;
+    ball({x, -.085 + 5 * x * x, .167 - 3 * x * x},
+         {.008, .014 - 2 * x * x, .006}, 0x63221a, 10);
+    ball({x, -.08 + 4.25 * x * x, .172 - 3 * x * x},
+         {.006, .009 - 2 * x * x, .004}, cream, 10);
+  }
+  ball({0, .072, -.058}, {.173, .18, .158}, hair, 36);
+  for (float a : {-1.f, 1.f})
+    ball({a * .139, .087, 0}, {.033, .087, .087}, hair);
+  if (mover) {
+    ball({0, .155, -.012}, {.191, .127, .19}, blue, 32);
+    ball({0, .117, .157}, {.192, .017, .156}, navy, 32);
+    box({0, .18, .176}, {.089, .033, .01}, gold, .004);
+  } else {
+    for (int i = 0; i < 7; i++)
+      ball({-.124 + .039 * i, .145 + .028 * sin(i * .61), .064},
+           {.061, .092, .104}, hair, 24);
+    for (float a : {-1.f, 1.f}) {
+      Group moustache(tr({a * .035, -.047, .179}) * Z(-a * .21));
+      ball({0, 0, 0}, {.041, .012, .011}, hair);
+    }
+  }
+}
 void person(float t, float side, V grip, V base) {
   bool mover = side < 0;
   Paint shirt(mover ? 0x1855cb : 0xfdf1d6, LINEN);
@@ -142,43 +181,7 @@ void person(float t, float side, V grip, V base) {
     ball(resting, {.064, .109, .061}, skin);
     Group head(tr({0, 1.694 - .032 * bow, .025 + .048 * bow}) *
                Y(side * .12 * reach) * X(.15 * bow - .017));
-    ball({0, .027, 0}, {.162, .199, .165}, skin, 40);
-    ball({0, -.031, .03}, {.146, .146, .152}, skin, 40);
-    for (float a : {-1.f, 1.f}) {
-      ball({a * .156, -.005, 0}, {.034, .051, .035}, skin);
-      ball({a * .164, -.006, .012}, {.024, .032, .027}, 0x974627);
-      float blink = 1 - .95f * pulse(t, 11.43, 11.49, 11.51, 11.58);
-      ball({a * .065, .017, .153}, {.02, .021 * blink, .014}, hair);
-      ball({a * .061, .023, .166}, {.005, .005 * blink, .004}, cream);
-      line({{a * .035, .056, .151},
-            {a * .067, .067, .143},
-            {a * .096, .059, .126}},
-           .009, hair);
-    }
-    ball({0, -.016, .18}, {.034, .03, .034}, skin);
-    for (int i = -10; i < 11; i++) {
-      float x = i * .0063f;
-      ball({x, -.085 + 5 * x * x, .167 - 3 * x * x},
-           {.008, .014 - 2 * x * x, .006}, 0x63221a, 10);
-      ball({x, -.08 + 4.25 * x * x, .172 - 3 * x * x},
-           {.006, .009 - 2 * x * x, .004}, cream, 10);
-    }
-    ball({0, .072, -.058}, {.173, .18, .158}, hair, 36);
-    for (float a : {-1.f, 1.f})
-      ball({a * .139, .087, 0}, {.033, .087, .087}, hair);
-    if (mover) {
-      ball({0, .155, -.012}, {.191, .127, .19}, blue, 32);
-      ball({0, .117, .157}, {.192, .017, .156}, navy, 32);
-      box({0, .18, .176}, {.089, .033, .01}, gold, .004);
-    } else {
-      for (int i = 0; i < 7; i++)
-        ball({-.124 + .039 * i, .145 + .028 * sin(i * .61), .064},
-             {.061, .092, .104}, hair, 24);
-      for (float a : {-1.f, 1.f}) {
-        Group moustache(tr({a * .035, -.047, .179}) * Z(-a * .21));
-        ball({0, 0, 0}, {.041, .012, .011}, hair);
-      }
-    }
+    characterHead(t, mover, skin, hair);
   }
   // Lift both right wrists toward one grip, keeping the elbows bent down
   // and out of the chest. The upper arm and forearm have equal length.

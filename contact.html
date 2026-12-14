@@ -57,7 +57,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/main.css?v=6" />
+    <link rel="stylesheet" href="assets/css/main.css?v=7" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -233,7 +233,7 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=6"></script>
+    <script defer src="assets/js/main.js?v=7"></script>
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-7HK8FTK888"
@@ -288,51 +288,86 @@
       >
     </header>
     <main id="main">
-      <div class="wrap page service-lead">
-        <img src="assets/film/intercity.webp" width="900" height="900" alt="" />
-        <h1>Contact us</h1>
-        <p>
-          Unsure what size truck you need or how much to pack yourself? Talk it
-          through with our Vijayawada team. We can also check a route, confirm
-          availability or help you change a date.
-        </p>
-      </div>
+      <section class="wrap service-intro contact-intro">
+        <div>
+          <p class="eyebrow">Poranki, Vijayawada</p>
+          <h1>Contact <em>us</em></h1>
+          <p>
+            Need a price or help with a booking? Call us now or choose a time
+            for us to call you.
+          </p>
+          <div class="actions">
+            <a class="button" href="tel:+919966416323"
+              ><svg
+                class="icon"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M6 3H4C1 4 4 13 9 17s11 6 12 3v-4l-5-2-2 2c-3-1-5-3-6-6l2-2-2-5Z"
+                />
+              </svg>
+              +91 99664 16323</a
+            ><a
+              class="directions"
+              href="https://calendly.com/srivinayakapackers2004/setacall"
+              >Schedule a call
+              <svg
+                class="icon"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 12h17m-7-7 7 7-7 7" /></svg
+            ></a>
+          </div>
+          <a
+            class="contact-email"
+            href="mailto:srivinayakapackers2004@gmail.com"
+            >srivinayakapackers2004@gmail.com</a
+          >
+        </div>
+        <div class="contact-visual">
+          <img
+            src="assets/film/contact.webp"
+            width="1200"
+            height="1061"
+            fetchpriority="high"
+            alt="Sri Vinayaka team member taking a call at the Poranki desk"
+          />
+          <svg aria-hidden="true" viewBox="0 0 104 100" fill="none">
+            <path
+              d="M49 4a44 41 0 1 0 12 80l27 7-7-18A44 41 0 0 0 49 4"
+              fill="var(--blue)"
+            />
+            <path
+              d="M32 25c-7 0-8 5-7 11 4 17 15 28 32 33 6 1 12-2 12-9l-1-6-13-5-6 6c-5-3-9-7-12-12l6-6-5-12Z"
+              fill="white"
+            />
+            <g stroke="white" stroke-linecap="round" stroke-width="4">
+              <path d="M52 32q8 1 9 9" />
+              <path d="M52 22q18 2 19 19" />
+            </g>
+          </svg>
+        </div>
+      </section>
       <section class="wrap split contact">
         <div>
-          <a class="number" href="tel:+919966416323"
-            ><svg
-              class="icon"
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M6 3H4C1 4 4 13 9 17s11 6 12 3v-4l-5-2-2 2c-3-1-5-3-6-6l2-2-2-5Z"
-              />
-            </svg>
-            +91 99664 16323</a
-          ><a href="mailto:srivinayakapackers2004@gmail.com"
-            >srivinayakapackers2004@gmail.com</a
-          ><a
-            class="button"
-            href="https://calendly.com/srivinayakapackers2004/setacall"
-            >Schedule a call
-            <svg
-              class="icon"
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M3 12h17m-7-7 7 7-7 7" /></svg
-          ></a>
+          <h2>Before you call</h2>
+          <p>
+            Tell us the pickup and delivery areas, floor numbers, preferred date
+            and roughly how much you have to pack. Already booked? Give us the
+            name on your booking and the pickup date.
+          </p>
         </div>
         <div>
           <h2>Poranki office</h2>
@@ -358,16 +393,6 @@
           ></a>
         </div>
       </section>
-      <aside class="call-prep">
-        <div class="wrap">
-          <h2>Before you call</h2>
-          <p>
-            Tell us the pickup and delivery areas, floor numbers, preferred date
-            and roughly how much you have to pack. Already booked? Give us the
-            name on your booking and the pickup date.
-          </p>
-        </div>
-      </aside>
       <iframe
         title="Map of the Poranki office"
         loading="lazy"
@@ -489,6 +514,14 @@
             height="126"
             loading="lazy"
             alt=""
+          />
+          <img
+            class="delivery-truck"
+            src="assets/img/delivery.svg"
+            width="156"
+            height="72"
+            alt=""
+            loading="lazy"
           />
         </div>
         <div class="colophon">

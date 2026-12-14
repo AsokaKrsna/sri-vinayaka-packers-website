@@ -93,22 +93,30 @@ function framing(id) {
   }
   move(
     1 - enter,
-    layout(0.492, 0.86, 1.07, 0.465),
-    wide ? 0.706 : 0.5,
-    layout(0.55, 0.709, 0.675),
+    layout(0.431, 0.66, 0.817, 0.446),
+    wide ? 0.692 : 0.5,
+    layout(0.55, 0.614, 0.609),
   );
   move(close, layout(1.21, 1.54, 2.17, 1.05), 0.5, 0.52);
   move(
     pack,
-    layout(0.899, 0.97, 1.245, 0.772),
+    layout(0.563, 0.655, 0.818, 0.441),
     0.5,
-    layout(0.684, 0.66, 0.618, 0.697),
+    layout(0.552, 0.585, 0.591, 0.553),
+  );
+  // Show the complete room while the walls fold down, then move in to
+  // read the labels. By the close-up the foreground fills the film gate.
+  move(
+    pulse(id, wide ? 57 : 56, wide ? 73 : 65, 81, 98),
+    layout(0.726, 1.06, 1.16, 0.684),
+    0.5,
+    layout(0.603, 0.626, 0.614, 0.615),
   );
   move(
     load,
-    layout(0.822, 0.846, 0.954, 0.786),
-    wide ? 0.562 : 0.5,
-    layout(0.694, 0.466, 0.468, 0.7),
+    layout(0.735, 0.735, 0.903, 0.64),
+    wide ? 0.537 : 0.5,
+    layout(0.643, 0.466, 0.468, 0.611),
   );
   move(
     check,
@@ -131,15 +139,18 @@ function framing(id) {
   );
   move(
     pulse(id, 257, 284, 298, 316),
-    layout(0.824, 0.881, 1.015, 0.723),
+    layout(0.704, 0.721, 0.9, 0.584),
     0.5,
-    layout(0.671, 0.65, 0.616, 0.711),
+    layout(0.628, 0.605, 0.616, 0.63),
   );
+  // Give the floor its full depth while the truck drives off.
+  if (wide)
+    move(pulse(id, 299, 315, 327, 346), cinema ? 0.626 : 0.758, 0.5, 0.505);
   move(
     unpack,
-    layout(0.547, 0.841, 1.094, 0.526),
-    wide ? 0.28 : 0.5,
-    layout(0.556, 0.382, 0.445),
+    layout(0.436, 0.658, 0.818, 0.464),
+    wide ? 0.32 : 0.5,
+    layout(0.556, 0.394, 0.466),
   );
   move(shake, layout(0.965, 1.08, 1.427, 0.8), 0.5, 0.537);
   move(
@@ -156,10 +167,13 @@ function framing(id) {
 // they pass in front of a line of type. The bridge is a full-frame shot.
 function photograph(id, name, { w, x, y }) {
   camera.clearRect(0, 0, width, height);
-  if (wide) {
+  // Extend the sides of the portrait plate during the pullback so
+  // the corners of the floor are visible beyond its original edges.
+  if (wide || w < width) {
     const h = (w * 1.5 * 736) / 1344;
     camera.drawImage(side(name), x - w * 0.75, y - h / 2, w * 1.5, h);
-  } else {
+  }
+  if (!wide) {
     camera.drawImage(tall(name), x - w * 0.5, y - w * 1.16, w, 2 * w);
   }
   camera.drawImage(detail(name), x - w / 2, y - (w * 9) / 32, w, (w * 9) / 16);
@@ -262,14 +276,14 @@ function lettering(id) {
   const align = wide ? "left" : "center";
   if (id < 26) {
     const dolly = ease(9, 26, id);
-    const x = wide ? layout(0.125, 0, 0, 0.093) - 0.68 * dolly : 0.5;
+    const x = wide ? layout(0.125, 0, 0, 0.109) - 0.68 * dolly : 0.5;
     const top =
       layout(0.316, 0.198, 0.225, 0.303) - (wide ? 0.025 : 0.59) * dolly;
     const em = headline(
       ["Your goods are in", "good hands."],
       x,
       top,
-      layout(0.366, 0.631, 0.792, 0.389),
+      layout(0.352, 0.631, 0.792, 0.352),
       0.14,
       align,
       [ink, blue],
@@ -296,7 +310,7 @@ function lettering(id) {
     const emerge = ease(42, 58, id),
       out = ease(79, 98, id);
     const top =
-      layout(0.226, 0.204, 0.248, 0.203) + 0.5 * (1 - emerge) + 0.45 * out;
+      layout(0.16, 0.188, 0.248, 0.161) + 0.5 * (1 - emerge) + 0.45 * out;
     const lines = portrait
       ? ["Each item is", "packed with", "care and love."]
       : ["Each item is packed", "with care and love."];
@@ -313,7 +327,7 @@ function lettering(id) {
       lines,
       0.5,
       top,
-      layout(0.587, 0.615, 0.766, 0.485),
+      layout(0.498, 0.615, 0.766, 0.409),
       0.12,
       "center",
       portrait ? [ink, ink, blue] : [ink, blue],
@@ -327,7 +341,7 @@ function lettering(id) {
       ? layout(0.118, 0, 0, 0.111) - 0.54 * (1 - arrival) - 0.55 * exit
       : 0.5;
     const y =
-      layout(0.22, 0.675, 0.657, 0.192) +
+      layout(0.195, 0.675, 0.657, 0.17) +
       (wide ? 0.032 : 0.41) * (1 - arrival + exit);
     const lines = wide
       ? ["Loaded by", "professionals", "with the", "utmost care."]
@@ -344,7 +358,7 @@ function lettering(id) {
   }
   if (id >= 265 && id <= 317) {
     const pass = ease(265, 282, id) - ease(298, 314, id);
-    const top = layout(0.203, 0.198, 0.269, 0.193) + 0.32 * (1 - pass);
+    const top = layout(0.178, 0.198, 0.269, 0.177) + 0.32 * (1 - pass);
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, width, height * layout(0.441, 0.415, 0.443, 0.438));
@@ -353,7 +367,7 @@ function lettering(id) {
       ["Delivered", "across India."],
       0.5,
       top,
-      layout(0.374, 0.456, 0.67, 0.307),
+      layout(0.338, 0.456, 0.67, 0.274),
       0.114,
       "center",
       [ink, blue],
@@ -366,7 +380,7 @@ function lettering(id) {
       ? pulse(id, 329, 345, 357, 373)
       : pulse(id, 310, 333, 350, 369);
     const y = layout(0.368, 0.691, 0.695) + (wide ? 0.056 : 0.382) * (1 - lift);
-    const x = wide ? layout(0.556, 0, 0, 0.554) + 0.521 * (1 - lift) : 0.5;
+    const x = wide ? layout(0.555, 0, 0, 0.559) + 0.521 * (1 - lift) : 0.5;
     const lines = wide
       ? ["Unpacked and", "placed right", "where it belongs."]
       : ["Unpacked and placed", "right where it belongs."];
