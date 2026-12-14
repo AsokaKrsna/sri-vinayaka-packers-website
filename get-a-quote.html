@@ -228,7 +228,7 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=7"></script>
+    <script defer src="assets/js/main.js?v=8"></script>
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-7HK8FTK888"
@@ -297,6 +297,9 @@
         action="https://send.pageclip.co/QPaD9f8zRmJ71Qcr9AqZuA1xUX5eiwEh/get_a_quote_SVPM_webpage"
         method="post"
       >
+        <div hidden>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" />
+        </div>
         <label
           >Pickup location<input
             type="text"
@@ -354,13 +357,14 @@
         <label class="full"
           >Email (optional)<input
             name="email"
+            maxlength="254"
             autocomplete="email"
             type="email"
         /></label>
         <p class="full note">
-          Your request goes to Sri Vinayaka through Pageclip. We’ll use your
-          contact details to discuss your estimate. You don’t need to share a
-          door number or ID.
+          Your request goes to Sri Vinayaka through
+          <span data-provider>Pageclip</span>. We’ll use your contact details to
+          discuss your estimate. You don’t need to share a door number or ID.
         </p>
         <p class="full" id="estimate-status" role="status"></p>
         <div class="actions">

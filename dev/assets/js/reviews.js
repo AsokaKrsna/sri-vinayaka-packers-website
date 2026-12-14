@@ -3,32 +3,6 @@
   // An empty URL keeps the private Pageclip form. See ratings/README.md.
   const RATINGS_URL = "";
 
-  function submissionId() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
-      n.toString(16).padStart(2, "0"),
-    ).join("");
-  }
-
-  async function ratingsRequest(body) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 16000);
-    try {
-      // A regular form POST avoids a cross-origin preflight. Google redirects
-      // ContentService responses, so verify the final JSON before confirming.
-      const response = await fetch(RATINGS_URL, {
-        signal: controller.signal,
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        cache: "no-store",
-        ...(body ? { method: "POST", body: new URLSearchParams(body) } : {}),
-      });
-      if (!response.ok) throw new Error("Ratings service unavailable");
-      return await response.json();
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-
   function publicReview({ rating, comment }) {
     const figure = document.createElement("figure");
     const stars = document.createElement("span");
@@ -46,7 +20,7 @@
 
   async function loadRatings(section, add) {
     try {
-      const { count, sum, reviews } = await ratingsRequest();
+      const { count, sum, reviews } = await appsScriptRequest(RATINGS_URL);
       if (
         !Number.isSafeInteger(count) ||
         count < 1 ||
@@ -204,7 +178,7 @@
       try {
         if (publicMode) {
           id ||= submissionId();
-          const result = await ratingsRequest({
+          const result = await appsScriptRequest(RATINGS_URL, {
             rating: data.rating,
             comment: data.message,
             consent: "public-v1",

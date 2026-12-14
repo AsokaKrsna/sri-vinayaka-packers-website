@@ -244,6 +244,32 @@ function setupChecklist(checklist) {
   update();
 }
 
+function submissionId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+async function appsScriptRequest(url, body) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 24000);
+  try {
+    // A regular form POST avoids a cross-origin preflight. Google redirects
+    // ContentService responses, so verify the final JSON before confirming.
+    const response = await fetch(url, {
+      signal: controller.signal,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+      ...(body ? { method: "POST", body: new URLSearchParams(body) } : {}),
+    });
+    if (!response.ok) throw new Error("Google service unavailable");
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // Quotes and private reviews share the Pageclip client. Load it on
 // submission and use a single callback for each request.
 function pageclipClient() {
@@ -311,6 +337,17 @@ function setupEstimate(estimate) {
   select.addEventListener("change", hint);
   hint();
   if (!estimate.hasAttribute("action")) return;
+  // Keep the destination explicit. Never send a failed Google request
+  // to a second provider. Preview forms have no action and exit above.
+  const google =
+    new URL(estimate.action).origin === "https://script.google.com";
+  let id;
+  if (google) {
+    estimate.querySelector("[data-provider]").textContent = "Google Forms";
+    estimate.addEventListener("input", () => {
+      id = undefined;
+    });
+  }
   const submit = estimate.querySelector("button[type=submit]");
   const label = submit.querySelector("span");
   const status = document.querySelector("#estimate-status");
@@ -319,6 +356,8 @@ function setupEstimate(estimate) {
     event.preventDefault();
     if (submit.disabled || estimate.hidden) return;
     const fields = Object.fromEntries(new FormData(estimate));
+    if (fields.website) return;
+    delete fields.website;
     submit.disabled = true;
     label.textContent = "Sending…";
     status.textContent = "Sending your request…";
@@ -326,7 +365,22 @@ function setupEstimate(estimate) {
     inputs.forEach((input) => (input.disabled = true));
     gtag("event", "quote_request_attempt");
     try {
-      await sendToPageclip(estimate, fields);
+      if (google) {
+        id ||= submissionId();
+        const receipt = await appsScriptRequest(estimate.action, {
+          ...fields,
+          type: "quote",
+          id,
+        });
+        if (
+          receipt?.ok !== true ||
+          receipt.type !== "quote" ||
+          receipt.id !== id
+        )
+          throw new Error("Unconfirmed quote");
+      } else {
+        await sendToPageclip(estimate, fields);
+      }
     } catch {
       inputs.forEach((input) => (input.disabled = false));
       submit.disabled = false;

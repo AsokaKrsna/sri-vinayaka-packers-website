@@ -228,7 +228,7 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=7"></script>
+    <script defer src="assets/js/main.js?v=8"></script>
 
   </head>
   <body id="top">
@@ -293,6 +293,9 @@
         id="estimate"
         method="dialog" onsubmit="event.preventDefault()"
       >
+        <div hidden>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" />
+        </div>
         <label
           >Pickup location<input
             type="text"
@@ -350,6 +353,7 @@
         <label class="full"
           >Email (optional)<input
             name="email"
+            maxlength="254"
             autocomplete="email"
             type="email"
         /></label>
