@@ -14,6 +14,7 @@ async function exercise(browser, mobile) {
         }
       : { viewport: { width: 1366, height: 820 } },
   );
+  let clients = 0;
   const requests = [],
     errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -21,12 +22,33 @@ async function exercise(browser, mobile) {
     const req = route.request(),
       url = new URL(req.url());
     if (url.origin === base.origin) return route.continue();
+    if (url.href === "https://s.pageclip.co/v1/pageclip.js") {
+      clients++;
+      return route.fulfill({
+        contentType: "text/javascript",
+        body: `window.Pageclip = {
+          send(key, name, fields, callback) {
+            fetch("https://send.pageclip.co/" + key + "/" + name, {
+              method: "POST",
+              body: new URLSearchParams(fields)
+            }).then(async response => {
+              callback(response.ok ? null : response.status, await response.json());
+            });
+          }
+        };`,
+      });
+    }
     if (url.hostname !== "send.pageclip.co") return route.abort();
+    assert.match(url.pathname, /^\/[a-zA-Z0-9]+\/get_a_quote_SVPM_webpage$/);
     assert.equal(req.method(), "POST");
-    requests.push(Object.fromEntries(new URLSearchParams(req.postData())));
+    const data = Object.fromEntries(new URLSearchParams(req.postData()));
+    const firstTry = !requests.some(
+      (r) => r.request_type === data.request_type,
+    );
+    requests.push(data);
     return route.fulfill({
-      status: requests.length === 1 ? 503 : 200,
-      json: { success: requests.length > 1 },
+      status: firstTry ? 503 : 200,
+      json: { success: !firstTry },
       headers: { "Access-Control-Allow-Origin": base.origin },
     });
   });
@@ -87,12 +109,43 @@ async function exercise(browser, mobile) {
       .evaluate((el) => el.getBoundingClientRect().top >= 70),
   );
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const truck = page.locator(".delivery-truck");
+  await truck.evaluate((img) => img.decode());
+  const first = await truck.boundingBox();
+  await page.waitForTimeout(240);
+  const second = await truck.boundingBox();
+  assert(Math.abs(second.x - first.x) > 2, "truck should cross the bridge");
+  assert.equal(second.y, first.y);
+  const bridge = await page.locator(".riverfront").boundingBox();
+  assert(
+    Math.abs(second.y + second.height - bridge.y - (bridge.height * 82) / 126) <
+      1,
+    "tyres should sit on bridge deck",
+  );
   await page.locator(".top-link").click();
   await page.waitForFunction(() => scrollY === 0);
   assert.equal(new URL(page.url()).hash, "");
   await checkOpening();
   await page.mouse.move(0, 0);
   await open(mobile ? "about.html#reviews" : "#reviews");
+  if (mobile) {
+    assert.equal(await page.locator("h1").innerText(), "About us");
+  } else {
+    assert(
+      await page
+        .locator("#reviews")
+        .evaluate(
+          (section) =>
+            section.getBoundingClientRect().top ===
+            section.previousElementSibling.getBoundingClientRect().bottom,
+        ),
+    );
+  }
+  assert.equal(
+    await page.locator("#reviews-title").innerText(),
+    "What customers think",
+  );
+  assert.doesNotMatch(await page.locator("#reviews").textContent(), /Justdial/);
   const active = page.locator(".quotes .current");
   assert.match(await active.textContent(), /Rajaramesh/);
   const y = await page
@@ -113,10 +166,7 @@ async function exercise(browser, mobile) {
   );
   await page.locator("[data-prev]").click();
   assert.match(await active.textContent(), /Rajaramesh/);
-  assert.equal(
-    await page.locator("[data-pause]").getAttribute("aria-label"),
-    "Play automatic reviews",
-  );
+  assert.equal(await page.locator("[data-pause]").count(), 0);
   await page.locator("[data-next]").click();
   assert.match(await active.textContent(), /Amash/);
   await page.locator("[data-write]").click();
@@ -125,6 +175,13 @@ async function exercise(browser, mobile) {
   await page.locator("[data-write]").click();
   const form = page.locator("#feedback"),
     submit = form.locator("button");
+  assert.equal(clients, 0);
+  assert.equal(
+    await form
+      .locator("input:required:not([name=rating]), select, textarea:required")
+      .count(),
+    0,
+  );
   if (preview) {
     assert(await submit.isDisabled());
     assert.equal(await form.getAttribute("action"), null);
@@ -134,10 +191,11 @@ async function exercise(browser, mobile) {
     await submit.click();
     assert.equal(requests.length, 0);
     await page.getByRole("radio", { name: "4 stars" }).check();
-    await form.locator("select").selectOption({ label: "Office relocation" });
     await form.locator("textarea").fill("Test sample");
     await submit.click();
-    await page.getByText(/couldn’t confirm delivery/).waitFor();
+    await page.getByRole("button", { name: "Send by email" }).waitFor();
+    assert.equal(requests.length, 1);
+    assert.equal(clients, 1);
     assert.equal(await form.locator("textarea").inputValue(), "Test sample");
     await submit.click();
     await page.getByText(/review was sent privately/).waitFor();
@@ -145,8 +203,6 @@ async function exercise(browser, mobile) {
     assert.deepEqual(requests[1], {
       request_type: "Private customer review",
       rating: "4",
-      service: "Office relocation",
-      name: "",
       message: "Test sample",
     });
     assert(
@@ -155,10 +211,79 @@ async function exercise(browser, mobile) {
       ),
     );
     assert.equal(await page.locator(".quotes figure").count(), 4);
+    await page.keyboard.press("Escape");
+    await page.locator("[data-write]").click();
+    assert.equal(await form.locator("textarea").inputValue(), "");
+    await page.getByRole("radio", { name: "5 stars" }).check();
+    await submit.click();
+    await page.getByText(/review was sent privately/).waitFor();
+    assert.deepEqual(requests[2], {
+      request_type: "Private customer review",
+      rating: "5",
+      message: "5 out of 5 stars",
+    });
+    assert.equal(clients, 1);
+    assert.equal(requests.length, 3);
+    assert.equal(await page.locator(".email-review").isVisible(), false);
+  }
+  await open("contact.html");
+  await page.locator(".contact-visual img").evaluate((img) => img.decode());
+  assert.equal(await page.locator(".contact-intro a[href^='tel:']").count(), 1);
+  assert.equal(await page.locator(".contact-email").count(), 1);
+  if (preview) {
+    assert.equal(clients, 0);
+    assert.equal(requests.length, 0);
+  }
+  await open("get-a-quote.html");
+  const estimate = page.locator("#estimate");
+  const button = estimate.locator("button");
+  assert.equal(await page.locator("#estimate-sent").isVisible(), false);
+  if (preview) {
+    assert(await button.isDisabled());
+    assert.equal(await estimate.getAttribute("action"), null);
+    assert.equal(clients, 0);
+  } else {
+    for (const [key, value] of Object.entries({
+      departure: "Poranki",
+      delivery: "Hyderabad",
+      message: "Test inventory",
+      name: "Test customer",
+      phone: "0000000000",
+    }))
+      await estimate.locator("[name=" + key + "]").fill(value);
+    await button.click();
+    await page.getByRole("button", { name: "Try again" }).waitFor();
+    assert.equal(
+      await estimate.locator('[name="message"]').inputValue(),
+      "Test inventory",
+    );
+    assert.equal(await page.locator("#estimate-sent").isVisible(), false);
+    assert.equal(requests.length, 4);
+    await button.click();
+    await page.getByRole("heading", { name: "Quote request sent" }).waitFor();
+    assert.equal(await estimate.isVisible(), false);
+    assert.equal(requests.length, 5);
+    assert.deepEqual(requests[3], requests[4]);
+    assert.equal(requests[4].phone, "0000000000");
+    const analytics = await page.evaluate(() =>
+      JSON.stringify(window.dataLayer),
+    );
+    assert.match(analytics, /quote_request_sent/);
+    assert.doesNotMatch(analytics, /Test inventory|0000000000|Test customer/);
+    if (process.env.ARTIFACT_DIR) {
+      await page.waitForTimeout(580);
+      await page.screenshot({
+        path:
+          process.env.ARTIFACT_DIR +
+          "/quote-" +
+          (mobile ? "mobile" : "desktop") +
+          ".png",
+      });
+    }
   }
   assert.deepEqual(errors, []);
   console.log(
-    "Passed menu, services, back to top, reviews and privacy",
+    "Passed menu, services, truck, back to top, reviews, privacy and quotes",
     mobile ? "mobile" : "desktop",
     preview ? "preview" : "main",
   );

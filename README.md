@@ -6,10 +6,14 @@ Static site for [srivinayakapackers.in](https://srivinayakapackers.in/). Serve t
 
 - Run `python3 tests/site.py` from the root. It checks the sitemap, contact information, structured data, canonical URLs, links, fragments and local assets across all eight pages.
 - Confirm the phone, directions, crew size and historical move counts with the business. Keep the public contact details, each page’s MovingCompany object, business.jsonld and llms.txt consistent. The figures and individual Justdial review excerpts come from the original site. They are not a current platform average.
-- Check the real booking workflow with the owner. Pageclip handles estimates and private reviews through the same form. Filter by `request_type = Private customer review` for feedback. Reviews are never published automatically. Calendly handles scheduled calls. Verify the destination inbox and privacy disclosures. The analytics event quote_request_attempt records a submit attempt, not receipt or a booked job.
+- Check the real booking workflow with the owner. Pageclip handles estimates and private reviews through the same form. Filter by `request_type = Private customer review` for feedback. Only a rating is required. Comments are optional. If Pageclip is unavailable the customer can open their email app with the review filled in. Reviews are never published automatically. Calendly handles scheduled calls. Verify the destination inbox and privacy disclosures. The event `quote_request_attempt` records a submit attempt. Only a successful Pageclip callback triggers the green confirmation and `quote_request_sent`. Neither event indicates a booking.
 - Keep the apex domain in CNAME and serve over HTTPS. Redirect alternate hosts and /index.html to the canonical root where supported. Serve MP4 as video/mp4 with byte ranges and cache static assets. Update cached assets when replacing them.
 - After release, submit sitemap.xml in Search Console and Bing Webmaster Tools. Inspect the homepage and three service guides, check the Google Business Profile against the public address, and link a verified review profile once identified. Track calls, qualified estimates and bookings separately. Review real customer questions when expanding the guides. No crawler file guarantees placement.
 - The six historic HTML include fragments are excluded from indexing. They are not site entry points.
+
+## Customer ratings
+
+[Connect the private Google Sheet](ratings/README.md) to collect new ratings for publication without using the Pageclip quota. Until the owner connects the script, reviews are private and there is no website average. The selected testimonials and any legacy comments are separate. Run `CHROMIUM_PATH=/usr/bin/chromium node tests/ratings.cjs` to test the public mode against an in-memory sheet without contacting Google. Run `tests/interactions.cjs` with the default empty ratings URL to exercise the private form and quote callbacks.
 
 ## Film
 
@@ -36,6 +40,7 @@ sh build.sh
 sh stage.sh
 /tmp/film 1152 7 36 500 501 502 503
 /tmp/film 2160 42 36 504
+/tmp/film 2400 48 36 505
 sh images.sh
 ```
 

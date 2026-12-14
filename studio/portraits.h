@@ -1,7 +1,82 @@
 #pragma once
 #include "story.h"
+// The film's mover at the Poranki desk, framed for the contact page.
+void contactDesk() {
+  cam = view({0, .65, 0}, {1.32, 1.77, 4.9}, 2.77, 0);
+  cyl({0, -.033, 0}, 1.23, .066, gold, 192);
+  // A low counter conceals the chair and supports the open laptop.
+  box({.015, .248, .12}, {1.29, .494, .47}, navy, .055);
+  box({.015, .52, .12}, {1.5, .075, .63}, oak, .035);
+  box({.070, .274, .367}, {1.02, .35, .032}, 0xfffdf6, .016);
+  decal({.07, .274, .384}, .91, .284, 10);
+  box({0, .699, -.491}, {.618, .68, .128}, navy, .063);
+  const int skin = 0xab5b35;
+  Paint shirt(0x1855cb, LINEN);
+  {
+    Group staff(tr({0, -.54, -.258}));
+    box({0, 1.232, 0}, {.5, .572, .331}, shirt, .148);
+    cyl({0, 1.51, 0}, .094, .171, skin);
+    cyl({0, 1.478, 0}, .14, .064, shirt, 32, .106);
+    box({-.109, 1.32, .165}, {.118, .036, .006}, gold);
+    for (int i = 0; i < 4; i++)
+      ball({0, 1.391 - .083 * i, .167}, V(.011), cream);
+    for (float a : {-1.f, 1.f}) {
+      V shoulder(a * .226, 1.36, .012), elbow(a * .328, 1.185, .171),
+          wrist(a * .182, 1.16, .358);
+      ball(shoulder, V(.099), shirt);
+      rod(shoulder, elbow, .097, shirt, 24, .077);
+      ball(elbow, V(.075), skin);
+      rod(elbow, wrist, .075, skin, 24, .047);
+      ball(wrist + V(-a * .032, -.005, .04), {.067, .037, .081}, skin);
+    }
+    Group head(tr({0, 1.70, .025}) * Y(-.11f) * X(-.1f) * Z(.03f) * S(1.08));
+    characterHead(12, true, skin, 0x20171a);
+    // Padded headband, swivels and the articulated microphone.
+    V last;
+    for (int i = 0; i <= 32; ++i) {
+      float a = i * PI / 32.f;
+      V point(.215 * cos(a), .106 + .199 * sin(a), -.02);
+      if (i) rod(last, point, .019, ink, 16);
+      ball(point, V(.019), ink);
+      last = point;
+    }
+    for (float a : {-1.f, 1.f}) {
+      box({a * .214, .062, -.021}, {.032, .128, .044}, ink, .012);
+      ball({a * .19, .004, 0}, {.054, .097, .083}, ink, 32);
+      ball({a * .222, .004, 0}, {.042, .078, .068}, gold, 32);
+      ball({a * .246, .004, 0}, {.022, .054, .05}, navy, 32);
+    }
+    line({{.247, -.034, .009}, {.221, -.074, .103},
+          {.166, -.092, .181}, {.106, -.091, .211}}, .009, ink);
+    ball({.098, -.091, .213}, {.036, .019, .021}, ink, 24);
+  }
+  // Laptop and a pair of taped, numbered cartons ready for collection.
+  {
+    Group workstation(tr({-.052, .573, .132}) * Y(-.18));
+    box({0, 0, 0}, {.541, .024, .315}, steel, .01);
+    Group lid(tr({0, 0, .152}) * X(.23));
+    box({0, .167, 0}, {.541, .34, .025}, steel, .012);
+    // Print the ribbon motif directly on the lid without raised geometry.
+    for (int i = 0; i < 4; ++i) {
+      Group spoke(tr({0, .17, .01251}) * Z(PI * .25f * i));
+      surface(1, 1, 0xf4f2ec, [](int, int, U uv) {
+        vertex({.079 * (uv.x - .5), .013 * (uv.y - .5), 0}, {0, 0, 1}, uv);
+      });
+    }
+  }
+  {
+    Group cartons(tr({-.733, 0, .524}) * Y(-.23) * S(.56));
+    pack(4, {.966, .702, .77}, 1, 1, 1, 1);
+    Group upper(tr({.038, .744, .018}) * Y(.389));
+    pack(8, {.714, .56, .64}, 1, 1, 1, 1);
+  }
+  plant({.949, 0, .202}, .389);
+}
+
 // Square studio compositions for the move guides and contact pages.
 void portrait(int id) {
+  if (id == 505)
+    return contactDesk();
   if (id == 504) {
     // Services masthead. The same labelled cartons and truck as the film,
     // assembled on a gold plinth with a transparent surround.

@@ -48,7 +48,7 @@ function preparePage() {
     const loaded = watchImage(image);
     if (
       image.matches(
-        "header .logo, .service-visual img, .loader-mascot, .box, .move-still",
+        "header .logo, .service-visual img, .contact-visual img, .loader-mascot, .box, .move-still",
       )
     ) {
       essentials.push(loaded.then(() => image.decode?.()));
@@ -153,140 +153,6 @@ function setupMenu() {
   });
 }
 
-function setupReviews(section) {
-  const controls = section.querySelector(".review-controls");
-  const quotes = section.querySelector(".quotes");
-  const slides = [...quotes.children];
-  const pause = controls.querySelector("[data-pause]");
-  let index = 0,
-    visible = false,
-    paused = false,
-    hovering = false,
-    timer;
-  function rotate() {
-    clearTimeout(timer);
-    if (visible && !paused && !hovering && !document.hidden)
-      timer = setTimeout(() => show(1), 8000);
-  }
-  function show(step) {
-    quotes.classList.toggle("previous", step < 0);
-    index = (index + slides.length + step) % slides.length;
-    slides.forEach((slide, i) => {
-      slide.setAttribute("aria-hidden", String(i !== index));
-      slide.classList.toggle("current", i === index);
-    });
-    controls.querySelector(".review-count").textContent =
-      index + 1 + " / " + slides.length;
-    rotate();
-  }
-  function setPaused(value) {
-    paused = value;
-    pause.setAttribute(
-      "aria-label",
-      paused ? "Play automatic reviews" : "Pause automatic reviews",
-    );
-    pause
-      .querySelector("path")
-      .setAttribute(
-        "d",
-        paused ? "M5 2v16l13-8Z" : "M4 3h4v14H4zm8 0h4v14h-4Z",
-      );
-    quotes.setAttribute("aria-live", paused ? "polite" : "off");
-    rotate();
-  }
-  controls.hidden = false;
-  quotes.classList.add("rotating");
-  show(0);
-  controls.querySelector("[data-prev]").onclick = () => {
-    setPaused(true);
-    show(-1);
-  };
-  controls.querySelector("[data-next]").onclick = () => {
-    setPaused(true);
-    show(1);
-  };
-  pause.onclick = () => setPaused(!paused);
-  section.addEventListener("focusin", (event) => {
-    if (event.target.matches(":focus-visible")) setPaused(true);
-  });
-  quotes.addEventListener("pointerenter", (event) => {
-    hovering = event.pointerType === "mouse";
-    rotate();
-  });
-  quotes.addEventListener("pointerleave", () => {
-    hovering = false;
-    rotate();
-  });
-  document.addEventListener("visibilitychange", rotate);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    rotate();
-  }).observe(quotes);
-  const write = section.querySelector("[data-write]");
-  const dialog = document.querySelector("#review-dialog");
-  write.hidden = false;
-  write.onclick = () => {
-    setPaused(true);
-    dialog.showModal();
-  };
-  dialog.querySelector(".dismiss").onclick = () => dialog.close();
-  setupFeedback(dialog);
-}
-
-function setupFeedback(dialog) {
-  const form = dialog.querySelector("form");
-  const submit = form.querySelector("button");
-  const status = dialog.querySelector('[role="status"]');
-  const message = form.elements.message;
-  message.addEventListener("input", () => message.setCustomValidity(""));
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (submit.disabled || !form.hasAttribute("action")) return;
-    if (!message.value.trim()) {
-      message.setCustomValidity("Please write a few words about the service.");
-      message.reportValidity();
-      return;
-    }
-    submit.disabled = true;
-    status.textContent = "Sending your review…";
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    try {
-      // Same public Pageclip form as estimates. Only these form fields
-      // are submitted. Feedback never enters analytics or local storage.
-      const response = await fetch(form.action, {
-        method: "POST",
-        headers: { Accept: "application/vnd.pageclip.v1+json" },
-        body: new URLSearchParams(new FormData(form)),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw Error("Review failed");
-      if (response.headers.get("content-type")?.includes("json")) {
-        const result = await response.json();
-        if (result.errors?.length || result.success === false)
-          throw Error("Review declined");
-      }
-      form.reset();
-      form.hidden = true;
-      status.textContent =
-        "Thank you. Your review was sent privately to our team.";
-      if (dialog.open) dialog.querySelector(".dismiss").focus();
-    } catch {
-      status.textContent =
-        "We couldn’t confirm delivery. Please try again or call +91 99664 16323.";
-    } finally {
-      clearTimeout(timeout);
-      submit.disabled = false;
-    }
-  });
-  dialog.addEventListener("close", () => {
-    if (form.hidden) {
-      form.hidden = false;
-      status.textContent = "";
-    }
-  });
-}
-
 function setupScrollEffects() {
   const box = document.querySelector(".box");
   const flight = document.querySelector(".flight");
@@ -378,6 +244,48 @@ function setupChecklist(checklist) {
   update();
 }
 
+// Quotes and private reviews share the Pageclip client. Load it on
+// submission and use a single callback for each request.
+function pageclipClient() {
+  if (window.Pageclip?.send) return Promise.resolve(window.Pageclip);
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    function finish() {
+      clearTimeout(timer);
+      script.remove();
+      script.onload = script.onerror = null;
+      if (window.Pageclip?.send) resolve(window.Pageclip);
+      else reject(new Error("Pageclip is unavailable"));
+    }
+    const timer = setTimeout(finish, 6000);
+    script.onload = script.onerror = finish;
+    script.src = "https://s.pageclip.co/v1/pageclip.js";
+    document.head.append(script);
+  });
+}
+
+async function sendToPageclip(form, data) {
+  const [key, name] = new URL(form.action).pathname.slice(1).split("/");
+  const client = await pageclipClient();
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(
+      () => reject(new Error("Submission timed out")),
+      15000,
+    );
+    client.send(key, name, data, (error, result) => {
+      clearTimeout(timeout);
+      if (
+        error ||
+        result?.status >= 400 ||
+        result?.errors?.length ||
+        result?.success === false
+      )
+        reject(new Error("Pageclip declined the request"));
+      else resolve();
+    });
+  });
+}
+
 function setupEstimate(estimate) {
   const kind = new URLSearchParams(location.search).get("move");
   const select = estimate.elements.move_type;
@@ -402,9 +310,40 @@ function setupEstimate(estimate) {
   }
   select.addEventListener("change", hint);
   hint();
-  estimate.addEventListener("submit", () =>
-    gtag("event", "quote_request_attempt"),
-  );
+  if (!estimate.hasAttribute("action")) return;
+  const submit = estimate.querySelector("button[type=submit]");
+  const label = submit.querySelector("span");
+  const status = document.querySelector("#estimate-status");
+  const confirmation = document.querySelector("#estimate-sent");
+  estimate.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (submit.disabled || estimate.hidden) return;
+    const fields = Object.fromEntries(new FormData(estimate));
+    submit.disabled = true;
+    label.textContent = "Sending…";
+    status.textContent = "Sending your request…";
+    const inputs = estimate.querySelectorAll("input, select, textarea");
+    inputs.forEach((input) => (input.disabled = true));
+    gtag("event", "quote_request_attempt");
+    try {
+      await sendToPageclip(estimate, fields);
+    } catch {
+      inputs.forEach((input) => (input.disabled = false));
+      submit.disabled = false;
+      label.textContent = "Try again";
+      status.textContent =
+        "We couldn’t confirm your request. Your details are still here. Try again or call us below.";
+      status.scrollIntoView({ block: "center" });
+      return;
+    }
+    estimate.reset();
+    estimate.hidden = true;
+    estimate.previousElementSibling.hidden = true;
+    confirmation.hidden = false;
+    confirmation.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    gtag("event", "quote_request_sent");
+  });
 }
 
 function setupAnalytics() {
@@ -429,7 +368,6 @@ function gtag() {
 
 preparePage();
 setupMenu();
-document.querySelectorAll("#reviews").forEach(setupReviews);
 setupScrollEffects();
 document.querySelectorAll(".packing-list").forEach(setupChecklist);
 document.querySelectorAll("#estimate").forEach(setupEstimate);

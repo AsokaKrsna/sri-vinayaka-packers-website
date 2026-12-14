@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
       render(W, 736, samples, path);
     } else {
       sprintf(path, "/tmp/render/%04d.ppm", id);
-      render(W, id >= 500 ? W : W * 9 / 16, samples, path, .5f, id == 504);
+      render(W, id >= 500 ? W : W * 9 / 16, samples, path, .5f, id == 504 || id == 505);
     }
     rtcReleaseScene(scene);
     fprintf(stderr, "%d %zu triangles %.2fs\n", id, faces.size(),

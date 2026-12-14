@@ -52,7 +52,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/main.css?v=6" />
+    <link rel="stylesheet" href="assets/css/main.css?v=7" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -228,9 +228,7 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=6"></script>
-
-
+    <script defer src="assets/js/main.js?v=7"></script>
 
   </head>
   <body id="top">
@@ -291,7 +289,7 @@
         </p>
       </div>
       <form
-        class="wrap pageclip-form"
+        class="wrap"
         id="estimate"
         method="dialog" onsubmit="event.preventDefault()"
       >
@@ -356,6 +354,7 @@
             type="email"
         /></label>
         <p class="full note">Preview only. This form cannot send a quote request.</p>
+        <p class="full" id="estimate-status" role="status"></p>
         <div class="actions">
           <button class="button" type="button" disabled>
             <span>Request quote</span>
@@ -390,6 +389,34 @@
           >
         </div>
       </form>
+      <section
+        id="estimate-sent"
+        class="wrap"
+        hidden
+        tabindex="-1"
+        aria-labelledby="sent-title"
+      >
+        <svg aria-hidden="true" viewBox="0 0 56 56">
+          <circle cx="28" cy="28" r="28" fill="#005331" />
+          <path
+            d="M14 28l10 10 19-21"
+            fill="none"
+            stroke="white"
+            stroke-width="5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            pathLength="1"
+          />
+        </svg>
+        <div>
+          <h2 id="sent-title">Quote request sent</h2>
+          <p>
+            Thank you. We’ll call you to confirm the details and give you an
+            estimate.
+          </p>
+          <a class="number" href="tel:+919966416323">Call +91 99664 16323</a>
+        </div>
+      </section>
     </main>
     <footer class="site-footer">
       <div class="wrap">
@@ -470,6 +497,14 @@
             height="126"
             loading="lazy"
             alt=""
+          />
+          <img
+            class="delivery-truck"
+            src="assets/img/delivery.svg"
+            width="156"
+            height="72"
+            alt=""
+            loading="lazy"
           />
         </div>
         <div class="colophon">
