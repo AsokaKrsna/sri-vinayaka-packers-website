@@ -231,8 +231,8 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=8"></script>
-    <script defer src="assets/js/reviews.js?v=2"></script>
+    <script defer src="assets/js/main.js?v=9"></script>
+    <script defer src="assets/js/reviews.js?v=3"></script>
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-7HK8FTK888"
@@ -452,17 +452,15 @@
           ×
         </button>
         <h2 id="review-heading">How did we do?</h2>
-        <p id="privacy">Only our team sees your review.</p>
+        <p id="privacy">
+          Your rating and comment may be published here after review. Leave out
+          personal details.
+        </p>
         <form
           id="feedback"
-          action="https://send.pageclip.co/QPaD9f8zRmJ71Qcr9AqZuA1xUX5eiwEh/get_a_quote_SVPM_webpage"
+          action="https://script.google.com/macros/s/AKfycbwjiAlzUTf93Dgzk2RQjcAiBUtP-lBUtYnA7oOSQbaRb4-8ALT8BN_ob1rH8uaG3LLw/exec"
           method="post"
         >
-          <input
-            type="hidden"
-            name="request_type"
-            value="Private customer review"
-          />
           <input
             type="text"
             hidden
@@ -520,11 +518,11 @@
             >Add a comment (optional)<textarea
               name="message"
               rows="2"
-              maxlength="1000"
+              maxlength="180"
             ></textarea>
           </label>
           <button type="submit" class="button send-review">
-            Send review
+            Share review
             <svg
               class="icon"
               aria-hidden="true"

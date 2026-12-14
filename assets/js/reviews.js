@@ -1,8 +1,4 @@
 (() => {
-  // Set this to the owner's public Apps Script /exec URL after setup.
-  // An empty URL keeps the private Pageclip form. See ratings/README.md.
-  const RATINGS_URL = "";
-
   function publicReview({ rating, comment }) {
     const figure = document.createElement("figure");
     const stars = document.createElement("span");
@@ -18,9 +14,9 @@
     return figure;
   }
 
-  async function loadRatings(section, add) {
+  async function loadRatings(section, url, add) {
     try {
-      const { count, sum, reviews } = await appsScriptRequest(RATINGS_URL);
+      const { count, sum, reviews } = await appsScriptRequest(url);
       if (
         !Number.isSafeInteger(count) ||
         count < 1 ||
@@ -112,46 +108,37 @@
     };
     dialog.addEventListener("close", rotate);
     dialog.querySelector(".dismiss").onclick = () => dialog.close();
-    const publicMode =
-      !!RATINGS_URL && dialog.querySelector("form").hasAttribute("action");
-    setupFeedback(dialog, publicMode);
-    if (publicMode) {
-      // Start below the fold. Keep the active quote in place if the customer
-      // is already reading or using the carousel when the feed arrives.
-      const near = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry.isIntersecting) return;
-          near.disconnect();
-          loadRatings(section, (items) => {
-            const active = slides[index];
-            quotes.prepend(...items);
-            slides.unshift(...items);
-            index = visible ? slides.indexOf(active) : 0;
-            show(0);
-          });
-        },
-        { rootMargin: "900px 0px" },
-      );
-      near.observe(section);
-    }
+    const form = dialog.querySelector("form");
+    // Offline and /dev/ previews have no form action. Skip reads and writes.
+    if (!form.hasAttribute("action")) return;
+    setupFeedback(dialog, form);
+    // Start below the fold. Keep the active quote in place if the customer
+    // is already reading or using the carousel when the feed arrives.
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        loadRatings(section, form.action, (items) => {
+          const active = slides[index];
+          quotes.prepend(...items);
+          slides.unshift(...items);
+          index = visible ? slides.indexOf(active) : 0;
+          show(0);
+        });
+      },
+      { rootMargin: "900px 0px" },
+    );
+    near.observe(section);
   }
 
-  function setupFeedback(dialog, publicMode) {
-    const form = dialog.querySelector("form");
-    if (!form.hasAttribute("action")) return;
+  function setupFeedback(dialog, form) {
     const submit = form.querySelector(".send-review");
     const status = dialog.querySelector('[role="status"]');
     const email = dialog.querySelector(".email-review");
     let id;
-    if (publicMode) {
-      dialog.querySelector("#privacy").textContent =
-        "Your rating and comment may be published here after review. Leave out personal details.";
-      submit.firstChild.textContent = "Share review ";
-      form.elements.message.maxLength = 180;
-      form.addEventListener("input", () => {
-        id = undefined;
-      });
-    }
+    form.addEventListener("input", () => {
+      id = undefined;
+    });
     email.onclick = () => {
       if (!form.reportValidity()) return;
       const message = form.elements.message.value.trim();
@@ -176,30 +163,23 @@
       email.hidden = true;
       status.textContent = "Sending your review…";
       try {
-        if (publicMode) {
-          id ||= submissionId();
-          const result = await appsScriptRequest(RATINGS_URL, {
-            rating: data.rating,
-            comment: data.message,
-            consent: "public-v1",
-            id,
-          });
-          if (result?.ok !== true || result.id !== id)
-            throw new Error("Unconfirmed rating");
-          id = undefined;
-        } else {
-          data.message ||= data.rating + " out of 5 stars";
-          await sendToPageclip(form, data);
-        }
+        id ||= submissionId();
+        const result = await appsScriptRequest(form.action, {
+          rating: data.rating,
+          comment: data.message,
+          consent: "public-v1",
+          id,
+        });
+        if (result?.ok !== true || result.id !== id)
+          throw new Error("Unconfirmed rating");
+        id = undefined;
         form.reset();
         if (!dialog.open) {
           status.textContent = "";
           return;
         }
         form.hidden = true;
-        status.textContent = publicMode
-          ? "Thank you. Your review is awaiting approval."
-          : "Thank you. Your review was sent privately to our team.";
+        status.textContent = "Thank you. Your review is awaiting approval.";
         dialog.querySelector(".dismiss").focus();
       } catch {
         status.textContent =

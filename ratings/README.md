@@ -11,14 +11,15 @@ The setup creates a Google Form for private quote requests and a separate tab in
 3. Select **setupWebsite** in the function list and click **Run** once. Review the permissions for your own script. It needs access to create and open the form, manage the ratings sheet, send you alerts and install the form trigger.
 4. Check that the **Website ratings** tab appears and that you can find **Sri Vinayaka quote requests** in [Google Forms](https://forms.google.com). Keep form editing and responses private. The setup installs the email alert automatically.
 5. In Apps Script select **Deploy → New deployment → Select type → Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**. Click **Deploy**. For an existing deployment, use **Deploy → Manage deployments → Edit → New version → Deploy**.
-6. Copy the **Web app URL** ending in **/exec**. Send just that URL to the website maintainer to connect the site. Keep your password, authorization codes, private sheet and form editor links to yourself.
+6. Copy the **Web app URL** ending in **/exec**. If the URL changes, send just that URL to the website maintainer. Keep your password, authorization codes, private sheet and form editor links to yourself.
 
-## Connect the site
+## Check the connection
 
-The website maintainer can complete this step. Until the connection is made, Pageclip handles quotes and private feedback.
+The site uses the same public Apps Script deployment for quotes and ratings. A deployment update using **Manage deployments → Edit → New version** keeps the URL unchanged.
 
-- Use the same /exec URL for the action of `#estimate` in `get-a-quote.html` and `RATINGS_URL` in [assets/js/reviews.js](../assets/js/reviews.js). Set the provider label on the quote page to Google Forms. Bump the reviews.js cache version on the homepage and About us page. Update the private feedback note in llms.txt. Keep /dev/ forms disabled and deploy the changes to the client fork.
-- While signed out, open the /exec URL. With an empty sheet it should return `{"count":0,"sum":0,"reviews":[]}`. Then send one test quote from the connected website. Check the green confirmation, one response in Google Forms and one notification in the owner's Gmail. Verify that a test rating remains pending. Reject that test row.
+- When switching deployments, update the form `action` for `#estimate` in `get-a-quote.html` and `#feedback` in both `index.html` and `about.html`. The reviews script uses this address to fetch approved ratings too. Run `python3 tests/site.py` to check that all three addresses match. Keep `/dev/` forms disabled with no action. The client’s fork must sync the changes for the custom domain to pick them up.
+- While signed out, open the /exec URL. With no approved ratings it should return `{"count":0,"sum":0,"reviews":[]}`. This checks read access. A submission from the connected site checks write access.
+- For an owner test, send one clearly labelled test quote from the main site. Check the green confirmation, one response in Google Forms and one notification in the owner’s Gmail. Send a test rating and confirm its status is Pending in **Website ratings**. Set that row to Rejected so it stays out of the public average.
 
 ## Receive quote alerts
 
