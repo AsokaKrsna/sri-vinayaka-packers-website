@@ -71,8 +71,14 @@ const waitForPage = (page) =>
         assert(
           await scene.evaluate((s) => s.getBoundingClientRect().top < -600),
         );
+        await page
+          .locator(".move-backup")
+          .waitFor({ state: "visible", timeout: 2400 });
         release();
         await waitForMotion(page);
+        await page
+          .locator(".move-backup")
+          .waitFor({ state: "hidden", timeout: 2400 });
         await page.waitForFunction(
           () => document.querySelector("video").currentTime > 0.9,
         );
@@ -123,6 +129,106 @@ const waitForPage = (page) =>
       { viewport: { width: 635, height: 295 } },
     );
 
+    // Reproduce Chrome leaving play() pending with no rejection or waiting
+    // event. Then simulate a seek that never completes on the way back.
+    for (const stuck of ["play", "seek"]) {
+      await run(
+        browser,
+        async function silentStall(page) {
+          await page.goto(home);
+          await waitForMotion(page);
+          await page.evaluate((stuck) => {
+            const section = document.querySelector(".journey");
+            const video = section.querySelector("video");
+            if (stuck === "play") video.play = () => new Promise(() => {});
+            section.scrollIntoView({ behavior: "instant" });
+            scrollBy(0, 850);
+          }, stuck);
+          const backup = page.locator(".move-backup");
+          if (stuck === "seek") {
+            await page.waitForFunction(() => {
+              const v = document.querySelector("video");
+              return v.paused && v.currentTime > 1;
+            });
+            await page.evaluate(() => {
+              Object.defineProperty(
+                document.querySelector("video"),
+                "seeking",
+                { get: () => true },
+              );
+              scrollBy(0, -350);
+            });
+          }
+          await backup.waitFor({ state: "visible", timeout: 2200 });
+          const first = Number(await backup.getAttribute("data-pose"));
+          assert(first > 5);
+          await page.evaluate(() => scrollBy(0, -300));
+          await page.waitForFunction(
+            (first) =>
+              Number(document.querySelector(".move-backup").dataset.pose) <
+              first,
+            first,
+          );
+          await page.evaluate(() => scrollBy(0, 1800));
+          await page.waitForFunction(
+            (first) =>
+              Number(document.querySelector(".move-backup").dataset.pose) >
+              first,
+            first,
+          );
+          await page
+            .locator(".journey")
+            .evaluate((s) =>
+              s.scrollIntoView({ block: "end", behavior: "instant" }),
+            );
+          await page.locator('.move-backup[data-pose="215"]').waitFor();
+          await page.locator(".trust-mark").waitFor({ state: "visible" });
+          assert(
+            await page
+              .locator(".move-quote")
+              .evaluate((q) => getComputedStyle(q).pointerEvents !== "none"),
+          );
+          await page
+            .locator(".journey")
+            .evaluate((s) => s.scrollIntoView({ behavior: "instant" }));
+          await page.locator('.move-backup[data-pose="0"]').waitFor();
+          assert(!(await page.locator(".trust-mark").isVisible()));
+        },
+        async () => false,
+        {
+          viewport:
+            stuck === "play"
+              ? { width: 1366, height: 820 }
+              : { width: 390, height: 844 },
+        },
+      );
+    }
+
+    await run(
+      browser,
+      async function videoUnavailable(page) {
+        await page.goto(home);
+        await waitForPage(page);
+        await page
+          .locator(".journey")
+          .evaluate((s) => s.scrollIntoView({ behavior: "instant" }));
+        await page.locator('.move-backup[data-pose="0"]').waitFor();
+        await page.evaluate(() => scrollBy(0, 1100));
+        await page.waitForFunction(
+          () =>
+            Number(document.querySelector(".move-backup").dataset.pose) > 10,
+        );
+        await page.evaluate(() => scrollBy(0, -1100));
+        await page.locator('.move-backup[data-pose="0"]').waitFor();
+      },
+      async (route, url) => {
+        if (url.pathname.endsWith(".mp4")) {
+          await route.abort();
+          return true;
+        }
+      },
+    );
+
     let failed = 0;
     await run(
       browser,
@@ -130,7 +236,12 @@ const waitForPage = (page) =>
         await page.goto(home);
         await waitForPage(page);
         assert.equal(failed, 2);
-        assert.equal(await page.locator(".journey.cinematic").count(), 0);
+        await page
+          .locator(".journey")
+          .evaluate((s) => s.scrollIntoView({ behavior: "instant" }));
+        await page
+          .locator(".journey:not(.cinematic)")
+          .waitFor({ timeout: 3000 });
         assert(await page.locator(".move-quote").isVisible());
         assert(
           await page
@@ -141,6 +252,10 @@ const waitForPage = (page) =>
         await waitForMotion(page);
       },
       async (route, url) => {
+        if (/move-\w+-\d+\.webp$/.test(url.pathname)) {
+          await route.abort();
+          return true;
+        }
         if (url.pathname.endsWith(".mp4") && failed < 2) {
           failed++;
           await route.abort();
