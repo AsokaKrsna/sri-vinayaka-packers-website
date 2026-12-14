@@ -14,9 +14,36 @@ const rows = [
 const cache = new Map();
 const sheet = {
   getLastRow: () => rows.length,
-  getRange(row, col, n) {
+  getLastColumn: () => Math.max(...rows.map((row) => row.length)),
+  setFrozenRows() {},
+  setColumnWidth() {},
+  hideColumns() {},
+  getRange(row, col, n, width) {
     return {
-      getValues: () => rows.slice(row - 1, row - 1 + n),
+      getValues: () =>
+        rows
+          .slice(row - 1, row - 1 + n)
+          .map((r) => r.slice(col - 1, col - 1 + width)),
+      setValues: function (values) {
+        assert.equal(row, 1);
+        assert.equal(n, 1);
+        rows[0] = Array.from(values[0]);
+        return this;
+      },
+      setBackground() {
+        return this;
+      },
+      setFontColor() {
+        return this;
+      },
+      setFontWeight() {
+        return this;
+      },
+      setNumberFormat() {
+        return this;
+      },
+      setWrap() {},
+      setDataValidation() {},
       createTextFinder(id) {
         return {
           matchEntireCell: () => ({
@@ -27,17 +54,37 @@ const sheet = {
     };
   },
   appendRow(row) {
-    if (row[2]) assert(row[2].startsWith("'"), "sheet cells must be text");
-    row[2] = row[2].slice(1);
+    for (const column of [2, 6]) {
+      if (row[column])
+        assert(row[column].startsWith("'"), "sheet cells must be text");
+      row[column] = row[column].slice(1);
+    }
     rows.push(row);
   },
 };
 const env = {
   PropertiesService: {
-    getScriptProperties: () => ({ getProperty: () => "test" }),
+    getScriptProperties: () => ({
+      getProperty: () => "test",
+      setProperty() {},
+    }),
   },
   SpreadsheetApp: {
     openById: () => ({ getSheetByName: () => sheet }),
+    getActiveSpreadsheet: () => ({
+      getSheetByName: () => sheet,
+      getId: () => "test",
+      setActiveSheet() {},
+    }),
+    newDataValidation: () => ({
+      requireValueInList() {
+        return this;
+      },
+      setAllowInvalid() {
+        return this;
+      },
+      build() {},
+    }),
     flush() {},
   },
   LockService: {
@@ -56,6 +103,17 @@ const env = {
   },
 };
 vm.runInNewContext(readFileSync("ratings/Code.gs", "utf8"), env);
+// The owner upgrades the existing sheet before replacing the web app version.
+const original = ["Approved", 4, "Old entry", 0, "prior", "public-v1"];
+rows.push([...original, "custom data"]);
+assert.throws(() => env.setupRatings(), /column G/);
+assert.equal(rows[1][6], "custom data");
+rows[1].pop();
+env.setupRatings();
+env.setupRatings();
+assert.deepEqual(rows[1], original);
+assert.equal(rows[0][6], "Display name");
+rows.pop();
 const vote = {
   id: "a".repeat(32),
   rating: "2",
@@ -70,6 +128,11 @@ for (const invalid of [
   { id: "" },
   { consent: "" },
   { website: "spam" },
+  { displayName: "No name consent" },
+  ...["", "   ", "long".repeat(11), "a\nb"].map((displayName) => ({
+    displayName,
+    consent: "public-v2",
+  })),
 ]) {
   assert.equal(env.doPost({ parameter: { ...vote, ...invalid } }).ok, false);
 }
@@ -78,12 +141,37 @@ assert.equal(env.doPost({ parameter: vote }).ok, true);
 assert.equal(env.doPost({ parameter: vote }).ok, true);
 assert.equal(rows.length, 2);
 assert.equal(rows[1][0], "Pending");
-assert.deepEqual(env.doGet(), { count: 0, sum: 0, reviews: [] });
+assert.deepEqual(env.doGet(), {
+  count: 0,
+  sum: 0,
+  reviews: [],
+  displayNames: true,
+});
+assert.equal(
+  env.doPost({
+    parameter: {
+      ...vote,
+      id: "e".repeat(32),
+      consent: "public-v2",
+      displayName: "=1+1",
+    },
+  }).ok,
+  true,
+);
+assert.equal(rows.pop()[6], "=1+1");
 rows[1][0] = "Rejected";
 rows.push(
   ["Approved", 5, "private feedback"],
   ["Approved", 5, "", 0, "b", "public-v1"],
-  ["Approved", 1, "<strong>Plain text</strong>", 0, "c", "public-v1"],
+  [
+    "Approved",
+    1,
+    "<strong>Plain text</strong>",
+    0,
+    "c",
+    "public-v1",
+    "Private note",
+  ],
 );
 const refresh = () =>
   env.onEdit({
@@ -93,6 +181,7 @@ refresh();
 assert.deepEqual(env.doGet(), {
   count: 2,
   sum: 6,
+  displayNames: true,
   reviews: [{ rating: 1, comment: "<strong>Plain text</strong>" }],
 });
 
@@ -145,6 +234,10 @@ assert.deepEqual(env.doGet(), {
           .textContent(),
         "★☆☆☆☆",
       );
+      assert.equal(
+        await page.locator(".quotes figcaption").first().textContent(),
+        "Anonymous",
+      );
       await page.locator("[data-write]").click();
       assert.match(await page.locator("#privacy").textContent(), /published/);
       assert.equal(
@@ -152,6 +245,11 @@ assert.deepEqual(env.doGet(), {
         false,
       );
       await page.getByRole("radio", { name: "3 stars" }).check();
+      const nameField = page.getByLabel("Your name");
+      const displayName = width === 390 ? "శ్రీ" : "Asha <b>R</b>";
+      await nameField.fill("   ");
+      assert.equal(await nameField.evaluate((el) => el.checkValidity()), false);
+      await nameField.fill(" " + displayName + " ");
       const comment = width === 390 ? "" : "A public comment";
       await page.locator("#feedback textarea").fill(comment);
       const button = page.getByRole("button", { name: "Share review" });
@@ -164,10 +262,22 @@ assert.deepEqual(env.doGet(), {
       assert.deepEqual(submitted[0], submitted[1]);
       assert.equal(env.doGet().count, 2);
       assert.equal(rows.at(-1)[0], "Pending");
+      assert.equal(rows.at(-1)[6], displayName);
+      assert.equal(rows.at(-1)[5], "public-v2");
+      assert(!JSON.stringify(env.doGet()).includes(displayName));
       rows.at(-1)[0] = "Approved";
       refresh();
       await page.reload();
       await page.getByText("3 website ratings").waitFor();
+      if (comment) {
+        assert.equal(
+          await page.locator(".quotes figcaption").first().textContent(),
+          displayName,
+        );
+        assert.equal(await page.locator(".quotes figcaption b").count(), 0);
+      } else {
+        assert(!JSON.stringify(env.doGet()).includes(displayName));
+      }
       assert.equal(
         await page.locator(".quotes figure").count(),
         comment ? 6 : 5,

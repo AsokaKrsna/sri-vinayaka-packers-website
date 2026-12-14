@@ -14,6 +14,8 @@ async function exercise(browser, mobile) {
         }
       : { viewport: { width: 1366, height: 820 } },
   );
+  // Exercise both versions while the owner upgrades the Apps Script deployment.
+  const legacy = mobile && !preview;
   let reads = 0;
   const requests = [],
     errors = [];
@@ -29,7 +31,12 @@ async function exercise(browser, mobile) {
       reads++;
       return route.fulfill({
         headers,
-        json: { count: 0, sum: 0, reviews: [] },
+        json: {
+          count: 0,
+          sum: 0,
+          reviews: [],
+          ...(legacy ? {} : { displayNames: true }),
+        },
       });
     }
     assert.equal(req.method(), "POST");
@@ -167,12 +174,9 @@ async function exercise(browser, mobile) {
     submit = form.locator("button");
   assert.equal(reads, preview ? 0 : 1);
   assert.equal(await page.locator(".website-score").count(), 0);
-  assert.equal(
-    await form
-      .locator("input:required:not([name=rating]), select, textarea:required")
-      .count(),
-    0,
-  );
+  const name = form.locator("input[name=displayName]");
+  assert.equal(await name.isVisible(), !legacy);
+  assert.equal(await form.locator("textarea:required").count(), 0);
   if (preview) {
     assert(await submit.isDisabled());
     assert.equal(await form.getAttribute("action"), null);
@@ -182,6 +186,11 @@ async function exercise(browser, mobile) {
     await submit.click();
     assert.equal(requests.length, 0);
     await page.getByRole("radio", { name: "4 stars" }).check();
+    if (!legacy) {
+      await submit.click();
+      assert.equal(requests.length, 0);
+      await name.fill("Anu");
+    }
     await form.locator("textarea").fill("Test sample");
     await submit.click();
     await page.getByRole("button", { name: "Send by email" }).waitFor();
@@ -194,7 +203,9 @@ async function exercise(browser, mobile) {
     assert.match(requests[1].id, /^[a-f0-9]{32}$/);
     assert.deepEqual(requests[1], {
       id: requests[0].id,
-      consent: "public-v1",
+      ...(legacy
+        ? { consent: "public-v1" }
+        : { consent: "public-v2", displayName: "Anu" }),
       rating: "4",
       comment: "Test sample",
     });
@@ -208,12 +219,16 @@ async function exercise(browser, mobile) {
     await page.locator("[data-write]").click();
     assert.equal(await form.locator("textarea").inputValue(), "");
     await page.getByRole("radio", { name: "5 stars" }).check();
+    assert.equal(await name.inputValue(), "");
+    if (!legacy) await name.fill("Ravi");
     await submit.click();
     await page.getByText(/awaiting approval/).waitFor();
     assert.notEqual(requests[2].id, requests[1].id);
     assert.deepEqual(requests[2], {
       id: requests[2].id,
-      consent: "public-v1",
+      ...(legacy
+        ? { consent: "public-v1" }
+        : { consent: "public-v2", displayName: "Ravi" }),
       rating: "5",
       comment: "",
     });

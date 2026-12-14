@@ -1,5 +1,5 @@
 (() => {
-  function publicReview({ rating, comment }) {
+  function publicReview({ rating, comment, displayName }) {
     const figure = document.createElement("figure");
     const stars = document.createElement("span");
     stars.className = "stars";
@@ -9,23 +9,39 @@
     const quote = document.createElement("blockquote");
     quote.textContent = "“" + comment + "”";
     const caption = document.createElement("figcaption");
-    caption.textContent = "Website review";
+    caption.dir = "auto";
+    caption.textContent =
+      typeof displayName === "string" && displayName.trim()
+        ? displayName.trim().slice(0, 40)
+        : "Anonymous";
     figure.append(stars, quote, caption);
     return figure;
   }
 
-  async function loadRatings(section, url, add) {
+  async function loadRatings(section, form, add) {
     try {
-      const { count, sum, reviews } = await appsScriptRequest(url);
+      const { count, sum, reviews, displayNames } = await appsScriptRequest(
+        form.action,
+      );
       if (
         !Number.isSafeInteger(count) ||
-        count < 1 ||
+        count < 0 ||
         !Number.isSafeInteger(sum) ||
         sum < count ||
         sum > 5 * count ||
         !Array.isArray(reviews)
       )
         return;
+      // The owner updates Apps Script independently. Keep anonymous reviews
+      // working while the six-column deployment is still serving the feed.
+      if (displayNames !== true) {
+        const name = form.elements.displayName;
+        name.disabled = true;
+        name.closest("label").hidden = true;
+        document.getElementById("privacy").textContent =
+          "Your rating and comment may be published here after approval. Leave out contact details.";
+      }
+      if (!count) return;
       const score = document.createElement("p");
       score.className = "website-score";
       const value = document.createElement("strong");
@@ -118,7 +134,7 @@
       ([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        loadRatings(section, form.action, (items) => {
+        loadRatings(section, form, (items) => {
           const active = slides[index];
           quotes.prepend(...items);
           slides.unshift(...items);
@@ -142,7 +158,13 @@
     email.onclick = () => {
       if (!form.reportValidity()) return;
       const message = form.elements.message.value.trim();
-      const body = "Rating: " + form.elements.rating.value + "/5\n\n" + message;
+      const name = form.elements.displayName;
+      const body =
+        (name.disabled ? "" : name.value.trim() + "\n") +
+        "Rating: " +
+        form.elements.rating.value +
+        "/5\n\n" +
+        message;
       const address = document.querySelector(
         '.footer-direct a[href^="mailto:"]',
       ).href;
@@ -167,7 +189,9 @@
         const result = await appsScriptRequest(form.action, {
           rating: data.rating,
           comment: data.message,
-          consent: "public-v1",
+          ...(data.displayName === undefined
+            ? { consent: "public-v1" }
+            : { displayName: data.displayName.trim(), consent: "public-v2" }),
           id,
         });
         if (result?.ok !== true || result.id !== id)
