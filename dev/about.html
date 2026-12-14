@@ -231,9 +231,11 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=10"></script>
-    <script defer src="assets/js/reviews.js?v=4"></script>
-
+    <script
+      defer
+      src="assets/js/main.js?v=12"
+      data-reviews="assets/js/reviews.js?v=4"
+    ></script>
   </head>
   <body id="top">
     <a class="skip" href="#main">Skip to content</a>
@@ -334,7 +336,7 @@
         </div>
         <div class="team-visual">
           <img
-            src="assets/film/team.webp"
+            src="assets/film/team.webp?v=2"
             data-fallback="assets/film/fleet.webp"
             fetchpriority="high"
             alt="Two Sri Vinayaka crew members carrying a padded trunk together"
@@ -365,6 +367,8 @@
       <section class="wrap split space">
         <img
           src="assets/img/transport.jpg"
+          decoding="async"
+          loading="lazy"
           alt="Sri Vinayaka Packers &amp; Movers truck"
           width="600"
           height="450"
@@ -643,6 +647,7 @@
                 class="logo"
                 src="assets/img/vinayaka.svg"
                 data-fallback="assets/img/vinayaka.png"
+                loading="lazy"
                 fetchpriority="low"
                 width="160"
                 height="160"
@@ -711,6 +716,7 @@
             src="assets/img/krishna.svg"
             width="1200"
             height="126"
+            decoding="async"
             loading="lazy"
             alt=""
           />
@@ -720,6 +726,7 @@
             width="156"
             height="72"
             alt=""
+            decoding="async"
             loading="lazy"
           />
         </div>

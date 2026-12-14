@@ -43,41 +43,25 @@ function watchImage(image) {
 
 function preparePage() {
   const root = document.documentElement;
+  const preparing = root.classList.contains("preparing");
   const essentials = [];
   for (const image of document.images) {
     const loaded = watchImage(image);
     if (
-      image.matches(
-        "header .logo, .service-intro img, .loader-mascot, .box, .move-still",
-      )
+      preparing &&
+      image.matches("header .logo, .loader-mascot, .box, .move-still")
     ) {
       essentials.push(loaded.then(() => image.decode?.()));
     }
   }
-  if (!root.classList.contains("preparing")) return;
-  const film = document.querySelector(".journey video");
-  if (film && film.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-    essentials.push(
-      new Promise((resolve) => {
-        film.addEventListener("loadeddata", resolve, { once: true });
-        film.addEventListener("canplay", resolve, { once: true });
-        film.addEventListener("unavailable", resolve, { once: true });
-      }),
-    );
-  }
-
-  // Never wait on analytics, offscreen images or a full movie download.
-  // The independent deadline in the head also covers missing scripts.
-  const reveal = () => root.classList.remove("preparing");
-  addEventListener("scroll", reveal, { once: true, passive: true });
-  document.addEventListener("focusin", reveal, { once: true });
-  document.addEventListener("pointerdown", reveal, { once: true });
-  addEventListener("pagehide", reveal, { once: true });
+  if (!preparing) return;
+  // The opening illustration is enough to start scrolling. Video readiness,
+  // network retries and external services never gate access to the page.
   essentials.push(
     document.fonts.ready,
-    new Promise((resolve) => setTimeout(resolve, 750)),
+    new Promise((resolve) => setTimeout(resolve, 600)),
   );
-  Promise.allSettled(essentials).then(reveal);
+  Promise.allSettled(essentials).then(() => root.classList.remove("preparing"));
 }
 
 function setupMenu() {
@@ -344,10 +328,46 @@ function setupEstimate(estimate) {
   });
 }
 
-function setupAnalytics() {
+// Keep the reviews bundle and its feed off the critical path. Start early
+// enough for the carousel to be ready by the time it comes into view.
+function prepareReviews(url) {
+  const section = document.querySelector("#reviews");
+  if (!section || !url) return;
+  function load(retry) {
+    const script = document.createElement("script");
+    script.src = url + (retry ? "&retry=1" : "");
+    if (!retry) script.onerror = () => load(true);
+    document.head.append(script);
+  }
+  if (location.hash === "#reviews" || !("IntersectionObserver" in window))
+    return load(false);
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      near.disconnect();
+      load(false);
+    },
+    { rootMargin: "1400px 0px" },
+  );
+  near.observe(section);
+}
+
+function setupAnalytics(id) {
   window.dataLayer = window.dataLayer || [];
   gtag("js", new Date());
-  gtag("config", "G-7HK8FTK888");
+  if (id) {
+    gtag("config", id);
+    // Queue early clicks locally. Third-party network delays must not
+    // keep the browser waiting for the page load event.
+    const connect = () => {
+      const tag = document.createElement("script");
+      tag.fetchPriority = "low";
+      tag.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+      document.head.append(tag);
+    };
+    if (document.readyState === "complete") connect();
+    else addEventListener("load", connect, { once: true });
+  }
   const actions = [
     ['a[href^="tel:"]', "click_to_call"],
     ['a[href^="mailto:"]', "click_to_email"],
@@ -369,4 +389,5 @@ setupMenu();
 setupScrollEffects();
 document.querySelectorAll(".packing-list").forEach(setupChecklist);
 document.querySelectorAll("#estimate").forEach(setupEstimate);
-setupAnalytics();
+prepareReviews(document.currentScript?.dataset.reviews);
+setupAnalytics(document.currentScript?.dataset.analytics);

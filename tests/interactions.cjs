@@ -18,7 +18,7 @@ async function checkAbout(browser) {
   await page.evaluate(() => document.fonts.ready);
   const art = page.locator(".team-visual img");
   await art.evaluate((img) => img.decode());
-  assert.match(await art.getAttribute("src"), /team\.webp$/);
+  assert.match(await art.getAttribute("src"), /team\.webp(?:\?|$)/);
 
   // A floated image used to push just the statistics to the left on wide screens.
   for (const [width, height] of [

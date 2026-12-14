@@ -68,6 +68,11 @@ class Page(HTMLParser):
             self.description = fields['content']
         if fields.get('name') == 'robots':
             assert 'noindex' not in fields['content']
+        if 'data-film' in fields:
+            film = Path(urlparse(fields['data-film']).path)
+            for suffix in ['standby', *(f'{i:02}' for i in range(18))]:
+                sheet = film.with_name(f'{film.stem}-{suffix}.webp')
+                assert sheet.is_file(), sheet
         if tag == 'form':
             assert fields.get('method') == 'post', self.url
             action = fields.get('action', '')
@@ -75,7 +80,7 @@ class Page(HTMLParser):
             self.forms[fields['id']] = action
         if tag == 'h1':
             self.headings += 1
-        for attr in ('href', 'src', 'poster', 'srcset', 'data-film', 'data-fallback'):
+        for attr in ('href', 'src', 'poster', 'srcset', 'data-film', 'data-fallback', 'data-reviews'):
             if attr in fields:
                 # On a GitHub Pages project site, root-relative links leave the project.
                 assert not fields[attr].startswith('/'), (self.url, fields[attr])

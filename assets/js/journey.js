@@ -2,6 +2,8 @@
 // frames, even when a mouse wheel reports a whole page of movement at once.
 (() => {
   const story = document.querySelector(".journey");
+  // A late first script request can finish after its retry.
+  if (!story || story.dataset.started) return;
   const frame = story.querySelector(".move-frame");
   const quote = story.querySelector(".move-quote");
   const film = story.querySelector("video");
@@ -14,6 +16,7 @@
   let target = 0;
   let backwards = false;
   let selected;
+  let requested = false;
   let request;
   let objectUrl;
   let deadline;
@@ -24,41 +27,78 @@
   let tick = 0;
   let pending = false;
 
-  // Only request the backup on a stalled or unavailable video. Each small
-  // sheet has 12 poses at 15 fps. A jump needs just the sheet at its target.
+  // One compact sheet covers the whole trip, even if the connection drops
+  // halfway. Sharper 12-frame sheets only load on demand. Keep at most the
+  // current sheet and its immediate neighbours so swipes don't queue work.
   const canvas = document.createElement("canvas");
   canvas.className = "move-backup";
   canvas.hidden = true;
   canvas.setAttribute("aria-hidden", "true");
   film.after(canvas);
   const sheets = new Map();
+  const standby = "standby";
   let pose = -1;
   let usingFrames = false;
   let monitor;
+  let frameRequest;
+  let outage;
   let playing;
   let progress = 0;
 
-  function hideFrames() {
+  function discard(index) {
+    const image = sheets.get(index);
+    sheets.delete(index);
+    if (!image) return;
+    clearTimeout(image.timer);
+    image.onerror = image.onload = null;
+    if (!image.complete) image.removeAttribute("src");
+  }
+
+  function hideFrames(all = false) {
+    clearTimeout(outage);
+    outage = 0;
     pose = -1;
     canvas.hidden = true;
-    sheets.clear();
+    for (const key of sheets.keys()) if (all || key !== standby) discard(key);
   }
 
   function drawFrame() {
+    if (pose < 0) return;
     const sheet = Math.floor(pose / 12);
-    const image = sheets.get(sheet);
-    if (!image?.naturalWidth) return;
-    const w = image.naturalWidth / 3,
-      h = image.naturalHeight / 4;
+    const sharp = sheets.get(sheet);
+    const preview = !sharp?.complete || !sharp.naturalWidth;
+    const image = preview ? sheets.get(standby) : sharp;
+    if (!image?.complete || !image.naturalWidth) {
+      // null marks a completed failure, distinct from a pending request.
+      if (sharp === null && image === null) {
+        if (usingFrames) return unavailable();
+        // On reconnect a movie may still be buffering even though both
+        // image requests have already failed. Give it time to decode.
+        if (!loaded && !outage)
+          outage = setTimeout(() => {
+            outage = 0;
+            if (!loaded && sheets.get(Math.floor(pose / 12)) === null)
+              unavailable();
+          }, 2500);
+      }
+      return;
+    }
+    clearTimeout(outage);
+    outage = 0;
+    const cell = preview ? Math.round((pose * 35) / 215) : pose % 12;
+    const columns = preview ? 6 : 3;
+    const w = image.naturalWidth / columns,
+      h = image.naturalHeight / (preview ? 6 : 4);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
     const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return unavailable();
     ctx.drawImage(
       image,
-      (pose % 3) * w,
-      (Math.floor(pose / 3) % 4) * h,
+      (cell % columns) * w,
+      Math.floor(cell / columns) * h,
       w,
       h,
       0,
@@ -72,22 +112,26 @@
   }
 
   function sheetFor(index, retry = false) {
-    if (index < 0 || index >= 18 || sheets.has(index)) return;
+    if (index !== standby && (index < 0 || index >= 18)) return;
+    if (sheets.has(index)) return;
     const image = new Image();
     sheets.set(index, image);
     image.decoding = "async";
+    if (index === standby) image.fetchPriority = "low";
     image.onload = () => {
-      if (sheets.get(index) === image && Math.floor(pose / 12) === index)
-        drawFrame();
+      clearTimeout(image.timer);
+      if (sheets.get(index) === image) drawFrame();
     };
-    image.onerror = () => {
+    function fail() {
       if (sheets.get(index) !== image) return;
-      sheets.delete(index);
-      if (Math.floor(pose / 12) !== index) return;
-      // Both media paths failed. Keep the quote and a short static section.
-      if (!retry) sheetFor(index, true);
-      else if (usingFrames) unavailable();
-    };
+      discard(index);
+      if (index !== standby && Math.floor(pose / 12) !== index) return;
+      if (!retry) return sheetFor(index, true);
+      sheets.set(index, null);
+      drawFrame();
+    }
+    image.onerror = fail;
+    image.timer = setTimeout(fail, retry ? 5000 : 3200);
     const suffix = String(index).padStart(2, "0");
     const url = new URL(
       selected.replace(/\.mp4(?=\?|$)/, "-" + suffix + ".webp"),
@@ -99,12 +143,12 @@
 
   function showFrames() {
     const next = Math.min(215, Math.round(progress * 216));
-    if (next === pose && sheets.has(Math.floor(pose / 12))) return;
+    const sheet = Math.floor(next / 12);
+    if (next === pose && sheets.get(sheet)) return;
     const direction = next >= pose ? 1 : -1;
     pose = next;
-    const sheet = Math.floor(pose / 12);
     for (const key of sheets.keys()) {
-      if (Math.abs(key - sheet) > 1) sheets.delete(key);
+      if (key !== standby && Math.abs(key - sheet) > 1) discard(key);
     }
     sheetFor(sheet);
     drawFrame();
@@ -115,6 +159,8 @@
   function stopMonitor() {
     clearTimeout(monitor);
     monitor = 0;
+    if (frameRequest != null) film.cancelVideoFrameCallback(frameRequest);
+    frameRequest = null;
   }
 
   // A pending play() promise, a silent decoder freeze and a seek that
@@ -122,22 +168,50 @@
   function watchProgress() {
     if (monitor || usingFrames) return;
     const before = film.currentTime;
+    // The media clock and decode count can advance while the compositor
+    // still shows one frozen frame. Watch actual presentation when available.
     const decoded = film.getVideoPlaybackQuality?.().totalVideoFrames;
-    monitor = setTimeout(() => {
-      monitor = 0;
+    let presented = false;
+    frameRequest = film.requestVideoFrameCallback?.(() => {
+      presented = true;
+      frameRequest = null;
+    });
+    function check(confirmed = false) {
+      // During a direction change the clock jumps to the mirrored time
+      // before the browser paints. Give a pending frame one short grace
+      // period. A completely stopped clock still switches straight away.
+      const advanced = Math.abs(film.currentTime - before) >= halfFrame;
+      if (
+        !confirmed &&
+        !presented &&
+        (advanced || film.seeking) &&
+        film.requestVideoFrameCallback
+      ) {
+        monitor = setTimeout(() => check(true), 220);
+        return;
+      }
+      stopMonitor();
       if (document.hidden || !loaded || usingFrames) return;
       const { top, bottom } = story.getBoundingClientRect();
       if (top >= innerHeight || bottom <= 0) return;
-      if (!film.seeking && Math.abs(position() - target) <= halfFrame) return;
-      const advanced = Math.abs(film.currentTime - before) >= halfFrame;
-      const painted =
-        decoded === undefined ||
-        film.getVideoPlaybackQuality().totalVideoFrames !== decoded;
-      if (advanced && painted) return watchProgress();
+      if (!film.seeking && Math.abs(position() - target) <= halfFrame) {
+        // A seek can finish without seeked after a tab has been restored.
+        if (Math.abs(destination(progress) - target) > halfFrame) schedule();
+        return;
+      }
+      const painted = film.requestVideoFrameCallback
+        ? presented
+        : decoded === undefined ||
+          film.getVideoPlaybackQuality().totalVideoFrames !== decoded;
+      if (advanced && painted) {
+        if (!tick && !film.seeking) schedule();
+        return watchProgress();
+      }
       pause();
       usingFrames = true;
       showFrames();
-    }, 450);
+    }
+    monitor = setTimeout(check, 450);
   }
 
   function pause() {
@@ -234,7 +308,7 @@
     return objectUrl;
   }
 
-  function clearSource() {
+  function clearSource(keepFrames = false) {
     clearTimeout(deadline);
     request?.abort();
     pause();
@@ -249,15 +323,17 @@
     loaded = false;
     blocked = false;
     usingFrames = false;
-    hideFrames();
+    if (!keepFrames) hideFrames(true);
     backwards = false;
     target = 0;
-    story.classList.remove("moving", "handover");
+    story.classList.remove("moving");
+    if (!keepFrames) story.classList.remove("handover");
   }
 
   async function load(path, retry = false) {
-    clearSource();
+    clearSource(retry || (path === selected && sheets.has(standby)));
     selected = path;
+    sheetFor(standby);
     retrying = retry;
     story.classList.add("cinematic");
     schedule();
@@ -281,21 +357,35 @@
       load(selected, true);
       return;
     }
-    clearSource();
+    clearSource(true);
     usingFrames = true;
-    film.dispatchEvent(new Event("unavailable"));
     schedule();
   }
 
   function unavailable() {
     clearSource();
     story.classList.remove("cinematic");
-    film.dispatchEvent(new Event("unavailable"));
+  }
+
+  // Keep a lightweight path through the whole film ready at the top.
+  // Fetch the large video on the first approach, including keyboard users
+  // and people returning partway through. A direct FAQ visit needs neither.
+  function startMovie() {
+    if (requested) return;
+    requested = true;
+    load(selected);
   }
 
   function selectCut() {
     const { path } = cuts.find((cut) => cut.query.matches);
-    if (path !== selected) load(path);
+    if (path !== selected) {
+      if (requested) load(path);
+      else {
+        hideFrames(true);
+        selected = path;
+        if (!location.hash || location.hash === "#top") sheetFor(standby);
+      }
+    }
     schedule();
   }
 
@@ -308,6 +398,8 @@
       return;
     clearTimeout(deadline);
     loaded = true;
+    clearTimeout(outage);
+    outage = 0;
     usingFrames = false;
     story.classList.add("moving");
     // A late load, rotation or restored tab can start inside the story.
@@ -320,7 +412,7 @@
   }
 
   function fractionAt(top) {
-    const travel = quote.offsetTop - frame.offsetHeight;
+    const travel = Math.max(1, quote.offsetTop - frame.offsetHeight);
     const fraction = Math.min(1, Math.max(0, -top / travel));
     // Give the packing and handover more scroll distance. Gently pick up
     // speed for the drive in between, with no jumps going either way.
@@ -338,6 +430,14 @@
     if (!story.classList.contains("cinematic")) return;
     const { top, bottom } = story.getBoundingClientRect();
     const visible = top < innerHeight && bottom > 0;
+    if (!requested) {
+      if (
+        location.hash === "#services" ||
+        (scrollY > 0 && top < innerHeight * 3 && bottom > -innerHeight)
+      )
+        startMovie();
+      else return;
+    }
     // Always read the latest scroll position, including during a seek.
     progress = fractionAt(top);
     if (usingFrames || !loaded) {
@@ -401,38 +501,43 @@
     }
   });
   film.addEventListener("loadeddata", ready);
-  film.addEventListener("canplay", () => {
-    ready();
-    if (loaded) clearTimeout(deadline);
-    schedule();
-  });
   film.addEventListener("waiting", schedule);
   film.addEventListener("stalled", schedule);
   film.addEventListener("error", recover);
-  film.addEventListener("seeked", () => {
+  function resume() {
     ready();
     // A slow seek may finish after the visitor has scrolled elsewhere.
     // Keep the backup visible until the decoder reaches the latest pose.
     if (usingFrames && loaded && !film.seeking) {
       target = destination(progress);
       if (Math.abs(position() - target) > 1 / 30) {
-        backwards = false;
-        film.currentTime = target;
+        film.currentTime = backwards ? film.duration - target : target;
         return;
       }
       usingFrames = false;
     }
     schedule();
-  });
+  }
+  film.addEventListener("seeked", resume);
+  film.addEventListener("canplay", resume);
+  const introLink = document.querySelector('a[href="#services"]');
+  for (const event of ["pointerenter", "focus", "click"])
+    introLink?.addEventListener(event, startMovie, { once: true });
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", selectCut);
   addEventListener("pageshow", selectCut);
   addEventListener("online", () => {
-    if (!loaded || usingFrames) load(selected);
+    if (requested && (!loaded || usingFrames)) load(selected);
+    else if (!sheets.get(standby)) {
+      discard(standby);
+      sheetFor(standby);
+    }
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
     else selectCut();
   });
+  story.classList.add("cinematic");
   selectCut();
+  story.dataset.started = "true";
 })();

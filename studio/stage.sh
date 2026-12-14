@@ -11,4 +11,5 @@ for variant in wide portrait square cinema; do
   node motion.cjs "$variant"
   sh encode.sh "$variant"
   sh frames.sh "$variant"
+  sh standby.sh "$variant"
 done

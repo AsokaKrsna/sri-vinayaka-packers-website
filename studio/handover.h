@@ -73,34 +73,73 @@ void finger(V a, V b, V c, V d, float r, int skin) {
   }
 }
 
-void rightHand(V wrist, M orientation, float closed, int skin) {
+// Model the fingers together, from a broad palm to a softly rounded edge.
+// A few shallow folds suggest knuckles without thin, separate fingertips.
+// Coordinates run from the wrist to the tip, with the thumb at the top.
+void rightHand(V elbow, V wrist, M orientation, float closed, int skin) {
   Group hand(tr(wrist) * orientation * tr(-wristOffset));
-  ball(wristOffset, V(.049), skin, 24);
-  {
-    Group palm(tr({-.026, .001, -.032}) * X(.39f));
-    ball(V(0), {.032, .055, .093}, skin, 32);
-    ball({-.001, -.002, -.039}, {.042, .051, .063}, skin, 24);
-  }
-  ball({-.012, .026, -.034}, {.029, .036, .054}, skin, 24);
-  // Curve the fingertips under the grip as the palms touch. The knuckles
-  // fan across the back of the hand, with a shorter, narrower little finger.
-  for (int i = 0; i < 4; ++i) {
-    float y = .031f - .022f * i, z = .025f - .01f * i;
-    float len = i == 3 ? .76f : i == 2 ? .94f : 1.f;
-    float curl = e(closed, .04f * i, .85f + .05f * i);
-    V root(-.028, y, z - .017);
-    V bend = mix(V(-.031, y - .01f, z + .029),
-                 V(-.048, .042 - i * .022, .087 - .027 * i), curl);
-    V pad = mix(V(-.028, y - .034f, z + .062 * len),
-                V(-.055, -.044 - i * .012, .077 - .027 * i), curl);
-    V tip = mix(V(-.023, y - .056f, z + .078 * len),
-                V(-.007, -.074 * len, .048 - .026 * i), curl);
-    finger(root, bend, pad, tip, .016f - .0008f * i, skin);
-  }
-  V joint = mix(V(-.012, .082, -.021), V(-.009, .066, -.013), closed);
-  V pad = mix(V(.009, .096, .016), V(.048, .075, .004), closed);
-  V tip = mix(V(-.005, .084, .042), V(.058, .035, .032), closed);
-  finger({-.015, .036, -.052}, joint, pad, tip, .026, skin);
+  struct Section {
+    V upper, lower;
+    float radius;
+  };
+  // Opposite edges of the same hand. During contact the thumb side
+  // travels farther around the other palm than the little finger does.
+  Section sections[] = {
+      {{-.034, .068, -.104}, {-.034, -.024, -.104}, .047},
+      {{-.030, .063, -.066}, {-.030, -.038, -.068}, .041},
+      {{-.026, .054, -.024}, {-.026, -.052, -.039}, .034},
+      {mix(V(-.027, .045, .016), V(-.028, .048, .021), closed),
+       mix(V(-.025, -.062, -.005), V(-.028, -.058, -.015), closed), .031},
+      {mix(V(-.027, .037, .054), V(-.033, .028, .056), closed),
+       mix(V(-.024, -.069, .029), V(-.030, -.064, -.003), closed), .026},
+      {mix(V(-.025, .025, .080), V(-.036, -.004, .070), closed),
+       mix(V(-.021, -.068, .051), V(-.028, -.072, .003), closed), .021},
+      {mix(V(-.022, .004, .093), V(-.032, -.043, .069), closed),
+       mix(V(-.020, -.056, .071), V(-.021, -.077, .015), closed), .017},
+      {mix(V(-.021, -.022, .096), V(-.014, -.066, .054), closed),
+       mix(V(-.021, -.023, .096), V(-.014, -.067, .053), closed), .001},
+  };
+  // Blend the last part of the forearm into the wrist on the same surface.
+  V arm = transpose(mat3(orientation)) * (elbow - wrist);
+  V across = normalize(cross(arm, V(0, 1, 0)));
+  V up = normalize(cross(across, arm));
+  auto point = [&](float u, float t) {
+    float pos = 9 * sat(t) - 1;
+    int i = min(7, int(floor(pos)));
+    // Smoothly blend consecutive elliptical sections.
+    auto sample = [&](int j) {
+      if (j <= 0) {
+        float along = j < 0 ? 1.f : .14f;
+        return wristOffset + along * arm +
+               mix(.047f, .073f, along) *
+                   (across * cos(u * 2 * PI) + up * sin(u * 2 * PI));
+      }
+      auto part = sections[min(j - 1, 7)];
+      float side = sin(u * 2 * PI);
+      float profile =
+          1 - .132f * e(t, .51, .77) * pow(abs(cos(PI * 2 * side)), 8.f);
+      return mix(part.lower, part.upper, .5f + .5f * side) +
+             V(part.radius * profile * cos(u * 2 * PI), 0, 0);
+    };
+    V a = sample(i - 1), b = sample(i), c = sample(i + 1), d = sample(i + 2);
+    float f = pos - i;
+    if (i < 0)
+      return mix(b, c, f);
+    if (i == 0)
+      a = b + (b - c);
+    return b + .5f * f *
+                   ((c - a) + f * ((2.f * a - 5.f * b + 4.f * c - d) +
+                                   f * (3.f * (b - c) + d - a)));
+  };
+  surface(80, 54, skin, [&](int, int, U uv) {
+    V du = point(uv.x + .001f, uv.y) - point(uv.x - .001f, uv.y);
+    V dv = point(uv.x, uv.y + .001f) - point(uv.x, uv.y - .001f);
+    vertex(point(uv.x, uv.y), cross(du, dv), uv);
+  });
+  // Keep the thumb close to the pad even before the hands meet.
+  finger({-.021, .034, -.063}, {-.008, .062, -.043},
+         mix(V(.003, .079, -.014), V(.036, .070, -.004), closed),
+         mix(V(.006, .074, .010), V(.052, .034, .020), closed), .027, skin);
 }
 
 // Loft a smooth profile through horizontal rings. Each row gives the
@@ -307,16 +346,13 @@ void person(float t, float side, V grip, V base) {
       rod(resting + V(.061, .043, -.02), resting + V(.063, .043, -.02), .026,
           ink, 32);
     }
-    ball(resting + V(0, -.032, .012), {.046, .073, .059}, skin, 28);
-    for (int i = 0; i < 4; ++i) {
-      V p = resting + V(.01, -.067, -.026 + .024 * i);
-      float len = i == 0 ? .056 : .078;
-      finger(p, p + V(.008, -.036, .014), p + V(-.01, -len, .019),
-             p + V(-.03, -len, .025), .016, skin);
+    // Rest the free hand against the leg, fingers together.
+    {
+      Group freeHand(tr(resting) * X(-.18f));
+      ball({0, -.049, .004}, {.045, .098, .056}, skin, 36);
+      finger({-.007, -.008, .028}, {-.011, -.027, .058}, {-.021, -.055, .066},
+             {-.025, -.080, .059}, .023, skin);
     }
-    finger(resting + V(0, -.018, .041), resting + V(-.015, -.027, .077),
-           resting + V(-.032, -.06, .083), resting + V(-.036, -.089, .083),
-           .021, skin);
     Group head(tr({0, 1.711 - .02 * bow, .025 + .027 * bow}) *
                Y(side * .24 * reach) * X(.087 * bow - .017));
     characterHead(t, mover, skin, hair);
@@ -337,8 +373,7 @@ void person(float t, float side, V grip, V base) {
   sleeve(shoulder, elbow, shirt, mover);
   rod(cuff, elbow, .075, skin, 24, .073);
   ball(elbow, V(.073), skin);
-  rod(elbow, wrist, .073, skin, 24, .048);
-  rightHand(wrist, orientation, e(t, 11.35, 11.555), skin);
+  rightHand(elbow, wrist, orientation, e(t, 11.285, 11.495), skin);
 }
 void handshake(float t) {
   float join = e(t, 10.88, 11.46), shake = e(t, 11.43, 12);

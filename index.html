@@ -58,14 +58,27 @@
       href="assets/img/box.webp"
       fetchpriority="high"
     />
+    <link
+      rel="preload"
+      as="script"
+      id="film-script"
+      href="assets/js/journey.js?v=8"
+    />
     <script>
-      // A failed script or a slow connection must never cover the page indefinitely.
+      // Release even if another script hangs or the tab is restored mid-scroll.
       if (!location.hash) {
-        document.documentElement.classList.add("preparing");
-        setTimeout(
-          () => document.documentElement.classList.remove("preparing"),
-          4000,
-        );
+        const root = document.documentElement;
+        root.classList.add("preparing");
+        const reveal = () => root.classList.remove("preparing");
+        for (const event of [
+          "scroll",
+          "pointerdown",
+          "keydown",
+          "focusin",
+          "pagehide",
+        ])
+          addEventListener(event, reveal, { once: true, passive: true });
+        setTimeout(reveal, 1400);
       }
     </script>
     <link rel="stylesheet" href="assets/css/main.css?v=11" />
@@ -307,12 +320,11 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=9"></script>
-    <script defer src="assets/js/reviews.js?v=4"></script>
-    <script defer src="assets/js/journey.js?v=7"></script>
     <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=G-7HK8FTK888"
+      defer
+      src="assets/js/main.js?v=12"
+      data-analytics="G-7HK8FTK888"
+      data-reviews="assets/js/reviews.js?v=4"
     ></script>
   </head>
   <body id="top">
@@ -589,22 +601,22 @@
             <source
               media="(max-aspect-ratio: 7/10)"
               srcset="assets/film/move-portrait.webp?v=8"
-              data-film="assets/film/move-portrait.mp4?v=8"
+              data-film="assets/film/move-portrait.mp4?v=9"
             />
             <source
               media="(min-aspect-ratio: 48/25)"
               srcset="assets/film/move-cinema.webp?v=8"
-              data-film="assets/film/move-cinema.mp4?v=8"
+              data-film="assets/film/move-cinema.mp4?v=9"
             />
             <source
               media="(min-aspect-ratio: 13/10)"
               srcset="assets/film/move-wide.webp?v=8"
-              data-film="assets/film/move-wide.mp4?v=8"
+              data-film="assets/film/move-wide.mp4?v=9"
             />
             <source
               media="all"
               srcset="assets/film/move-square.webp?v=8"
-              data-film="assets/film/move-square.mp4?v=8"
+              data-film="assets/film/move-square.mp4?v=9"
             />
             <img
               class="move-still"
@@ -725,6 +737,32 @@
             <path d="M3 12h17m-7-7 7 7-7 7" /></svg
         ></a>
       </section>
+      <script type="text/javascript">
+        // Start as soon as the scene exists, independently of the menu,
+        // reviews and analytics. A lost request gets one cache-busted retry.
+        (() => {
+          const scene = document.querySelector(".journey");
+          const url = new URL(document.getElementById("film-script").href);
+          scene.classList.add("cinematic");
+          function start(retry) {
+            const script = document.createElement("script");
+            let timer = setTimeout(checkStart, retry ? 2500 : 1200);
+            function checkStart() {
+              if (!timer) return;
+              clearTimeout(timer);
+              timer = 0;
+              if (scene.dataset.started) return;
+              if (retry) scene.classList.remove("cinematic");
+              else start(true);
+            }
+            if (retry) url.searchParams.set("retry", "1");
+            script.src = url.href;
+            script.onload = script.onerror = checkStart;
+            document.head.append(script);
+          }
+          start(false);
+        })();
+      </script>
       <div class="proof wrap" id="after-move">
         <div><strong>18+</strong>Years of experience</div>
         <div><strong>5,000+</strong>Completed moves</div>
@@ -753,6 +791,7 @@
               width="900"
               height="900"
               alt=""
+              decoding="async"
               loading="lazy" /><span
               ><b>House shifting</b>Settle in with your furniture already in
               place.</span
@@ -772,6 +811,7 @@
               width="900"
               height="900"
               alt=""
+              decoding="async"
               loading="lazy" /><span
               ><b>Office relocation</b>Keep each team’s desks and equipment
               together.</span
@@ -791,6 +831,7 @@
               width="900"
               height="900"
               alt=""
+              decoding="async"
               loading="lazy" /><span
               ><b>Intercity transport</b>Plan pickup and delivery around your
               travel dates.</span
@@ -815,11 +856,13 @@
               width="600"
               height="450"
               alt="Sri Vinayaka goods vehicle"
+              decoding="async"
               loading="lazy"
             /><img
               src="assets/img/packing.jpg"
               width="480"
               height="600"
+              decoding="async"
               loading="lazy"
               alt="Wrapped household furniture waiting for collection"
             />
@@ -1184,6 +1227,7 @@
                 class="logo"
                 src="assets/img/vinayaka.svg"
                 data-fallback="assets/img/vinayaka.png"
+                loading="lazy"
                 fetchpriority="low"
                 width="160"
                 height="160"
@@ -1252,6 +1296,7 @@
             src="assets/img/krishna.svg"
             width="1200"
             height="126"
+            decoding="async"
             loading="lazy"
             alt=""
           />
@@ -1261,6 +1306,7 @@
             width="156"
             height="72"
             alt=""
+            decoding="async"
             loading="lazy"
           />
         </div>
