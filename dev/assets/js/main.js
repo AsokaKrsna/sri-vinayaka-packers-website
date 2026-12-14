@@ -270,48 +270,6 @@ async function appsScriptRequest(url, body) {
   }
 }
 
-// Quotes and private reviews share the Pageclip client. Load it on
-// submission and use a single callback for each request.
-function pageclipClient() {
-  if (window.Pageclip?.send) return Promise.resolve(window.Pageclip);
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    function finish() {
-      clearTimeout(timer);
-      script.remove();
-      script.onload = script.onerror = null;
-      if (window.Pageclip?.send) resolve(window.Pageclip);
-      else reject(new Error("Pageclip is unavailable"));
-    }
-    const timer = setTimeout(finish, 6000);
-    script.onload = script.onerror = finish;
-    script.src = "https://s.pageclip.co/v1/pageclip.js";
-    document.head.append(script);
-  });
-}
-
-async function sendToPageclip(form, data) {
-  const [key, name] = new URL(form.action).pathname.slice(1).split("/");
-  const client = await pageclipClient();
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(
-      () => reject(new Error("Submission timed out")),
-      15000,
-    );
-    client.send(key, name, data, (error, result) => {
-      clearTimeout(timeout);
-      if (
-        error ||
-        result?.status >= 400 ||
-        result?.errors?.length ||
-        result?.success === false
-      )
-        reject(new Error("Pageclip declined the request"));
-      else resolve();
-    });
-  });
-}
-
 function setupEstimate(estimate) {
   const kind = new URLSearchParams(location.search).get("move");
   const select = estimate.elements.move_type;
@@ -337,17 +295,11 @@ function setupEstimate(estimate) {
   select.addEventListener("change", hint);
   hint();
   if (!estimate.hasAttribute("action")) return;
-  // Keep the destination explicit. Never send a failed Google request
-  // to a second provider. Preview forms have no action and exit above.
-  const google =
-    new URL(estimate.action).origin === "https://script.google.com";
+  // Retrying an unchanged request must reuse its original receipt ID.
   let id;
-  if (google) {
-    estimate.querySelector("[data-provider]").textContent = "Google Forms";
-    estimate.addEventListener("input", () => {
-      id = undefined;
-    });
-  }
+  estimate.addEventListener("input", () => {
+    id = undefined;
+  });
   const submit = estimate.querySelector("button[type=submit]");
   const label = submit.querySelector("span");
   const status = document.querySelector("#estimate-status");
@@ -365,22 +317,14 @@ function setupEstimate(estimate) {
     inputs.forEach((input) => (input.disabled = true));
     gtag("event", "quote_request_attempt");
     try {
-      if (google) {
-        id ||= submissionId();
-        const receipt = await appsScriptRequest(estimate.action, {
-          ...fields,
-          type: "quote",
-          id,
-        });
-        if (
-          receipt?.ok !== true ||
-          receipt.type !== "quote" ||
-          receipt.id !== id
-        )
-          throw new Error("Unconfirmed quote");
-      } else {
-        await sendToPageclip(estimate, fields);
-      }
+      id ||= submissionId();
+      const receipt = await appsScriptRequest(estimate.action, {
+        ...fields,
+        type: "quote",
+        id,
+      });
+      if (receipt?.ok !== true || receipt.type !== "quote" || receipt.id !== id)
+        throw new Error("Unconfirmed quote");
     } catch {
       inputs.forEach((input) => (input.disabled = false));
       submit.disabled = false;

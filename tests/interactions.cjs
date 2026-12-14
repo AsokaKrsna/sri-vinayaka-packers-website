@@ -1,4 +1,4 @@
-// Run on a local copy. Intercept every external request, including Pageclip.
+// Run on a local copy. Intercept every external request, including Google Apps Script.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const base = new URL(process.argv[2] || "http://127.0.0.1:3000/");
@@ -14,7 +14,7 @@ async function exercise(browser, mobile) {
         }
       : { viewport: { width: 1366, height: 820 } },
   );
-  let clients = 0;
+  let reads = 0;
   const requests = [],
     errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -22,34 +22,24 @@ async function exercise(browser, mobile) {
     const req = route.request(),
       url = new URL(req.url());
     if (url.origin === base.origin) return route.continue();
-    if (url.href === "https://s.pageclip.co/v1/pageclip.js") {
-      clients++;
+    if (url.hostname !== "script.google.com") return route.abort();
+    assert.match(url.pathname, /^\/macros\/s\/[\w-]+\/exec$/);
+    const headers = { "Access-Control-Allow-Origin": base.origin };
+    if (req.method() === "GET") {
+      reads++;
       return route.fulfill({
-        contentType: "text/javascript",
-        body: `window.Pageclip = {
-          send(key, name, fields, callback) {
-            fetch("https://send.pageclip.co/" + key + "/" + name, {
-              method: "POST",
-              body: new URLSearchParams(fields)
-            }).then(async response => {
-              callback(response.ok ? null : response.status, await response.json());
-            });
-          }
-        };`,
+        headers,
+        json: { count: 0, sum: 0, reviews: [] },
       });
     }
-    if (url.hostname !== "send.pageclip.co") return route.abort();
-    assert.match(url.pathname, /^\/[a-zA-Z0-9]+\/get_a_quote_SVPM_webpage$/);
     assert.equal(req.method(), "POST");
     const data = Object.fromEntries(new URLSearchParams(req.postData()));
-    const firstTry = !requests.some(
-      (r) => r.request_type === data.request_type,
-    );
+    const firstTry = !requests.some((r) => r.type === data.type);
     requests.push(data);
     return route.fulfill({
       status: firstTry ? 503 : 200,
-      json: { success: !firstTry },
-      headers: { "Access-Control-Allow-Origin": base.origin },
+      json: { ok: !firstTry, type: data.type, id: data.id },
+      headers,
     });
   });
   const open = async (path) => page.goto(new URL(path, base).href);
@@ -175,7 +165,8 @@ async function exercise(browser, mobile) {
   await page.locator("[data-write]").click();
   const form = page.locator("#feedback"),
     submit = form.locator("button");
-  assert.equal(clients, 0);
+  assert.equal(reads, preview ? 0 : 1);
+  assert.equal(await page.locator(".website-score").count(), 0);
   assert.equal(
     await form
       .locator("input:required:not([name=rating]), select, textarea:required")
@@ -195,15 +186,17 @@ async function exercise(browser, mobile) {
     await submit.click();
     await page.getByRole("button", { name: "Send by email" }).waitFor();
     assert.equal(requests.length, 1);
-    assert.equal(clients, 1);
     assert.equal(await form.locator("textarea").inputValue(), "Test sample");
     await submit.click();
-    await page.getByText(/review was sent privately/).waitFor();
+    await page.getByText(/awaiting approval/).waitFor();
     assert.equal(requests.length, 2);
+    assert.deepEqual(requests[0], requests[1]);
+    assert.match(requests[1].id, /^[a-f0-9]{32}$/);
     assert.deepEqual(requests[1], {
-      request_type: "Private customer review",
+      id: requests[0].id,
+      consent: "public-v1",
       rating: "4",
-      message: "Test sample",
+      comment: "Test sample",
     });
     assert(
       !(await page.evaluate(() => JSON.stringify(window.dataLayer))).includes(
@@ -216,13 +209,14 @@ async function exercise(browser, mobile) {
     assert.equal(await form.locator("textarea").inputValue(), "");
     await page.getByRole("radio", { name: "5 stars" }).check();
     await submit.click();
-    await page.getByText(/review was sent privately/).waitFor();
+    await page.getByText(/awaiting approval/).waitFor();
+    assert.notEqual(requests[2].id, requests[1].id);
     assert.deepEqual(requests[2], {
-      request_type: "Private customer review",
+      id: requests[2].id,
+      consent: "public-v1",
       rating: "5",
-      message: "5 out of 5 stars",
+      comment: "",
     });
-    assert.equal(clients, 1);
     assert.equal(requests.length, 3);
     assert.equal(await page.locator(".email-review").isVisible(), false);
   }
@@ -231,7 +225,7 @@ async function exercise(browser, mobile) {
   assert.equal(await page.locator(".contact-intro a[href^='tel:']").count(), 1);
   assert.equal(await page.locator(".contact-email").count(), 1);
   if (preview) {
-    assert.equal(clients, 0);
+    assert.equal(reads, 0);
     assert.equal(requests.length, 0);
   }
   await open("get-a-quote.html");
@@ -241,7 +235,7 @@ async function exercise(browser, mobile) {
   if (preview) {
     assert(await button.isDisabled());
     assert.equal(await estimate.getAttribute("action"), null);
-    assert.equal(clients, 0);
+    assert.equal(reads, 0);
   } else {
     for (const [key, value] of Object.entries({
       departure: "Poranki",
@@ -264,6 +258,8 @@ async function exercise(browser, mobile) {
     assert.equal(await estimate.isVisible(), false);
     assert.equal(requests.length, 5);
     assert.deepEqual(requests[3], requests[4]);
+    assert.equal(requests[4].type, "quote");
+    assert.match(requests[4].id, /^[a-f0-9]{32}$/);
     assert.equal(requests[4].phone, "0000000000");
     const analytics = await page.evaluate(() =>
       JSON.stringify(window.dataLayer),

@@ -4,7 +4,9 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const vm = require("node:vm");
 const url = "http://127.0.0.1:3000/get-a-quote.html";
-const endpoint = "https://script.google.com/macros/s/LOCAL_TEST/exec";
+const endpoint = readFileSync("get-a-quote.html", "utf8").match(
+  /action="(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)"/,
+)[1];
 const owner = "owner@example.test";
 const properties = new Map(),
   questions = [],
@@ -176,13 +178,6 @@ accepting = true;
       const before = saved.length;
       await page.route("**/*", async (route) => {
         const req = route.request();
-        if (req.url() === url) {
-          const html = readFileSync("get-a-quote.html", "utf8").replace(
-            /action="https:\/\/send.pageclip.co\/[^"]+"/,
-            'action="' + endpoint + '"',
-          );
-          return route.fulfill({ contentType: "text/html", body: html });
-        }
         if (req.url().startsWith("http://127.0.0.1:3000/"))
           return route.continue();
         if (req.url() !== endpoint) {

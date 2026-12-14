@@ -16,6 +16,7 @@ class Page(HTMLParser):
     def __init__(self, url):
         super().__init__()
         self.ids = set()
+        self.forms = {}
         self.links = []
         self.canonical = None
         self.headings = 0
@@ -67,6 +68,11 @@ class Page(HTMLParser):
             self.description = fields['content']
         if fields.get('name') == 'robots':
             assert 'noindex' not in fields['content']
+        if tag == 'form':
+            assert fields.get('method') == 'post', self.url
+            action = fields.get('action', '')
+            assert re.fullmatch(r'https://script\.google\.com/macros/s/[\w-]+/exec', action), self.url
+            self.forms[fields['id']] = action
         if tag == 'h1':
             self.headings += 1
         for attr in ('href', 'src', 'poster', 'srcset', 'data-film', 'data-fallback'):
@@ -79,6 +85,9 @@ class Page(HTMLParser):
 assert BASE + 'sitemap.xml' in Path('robots.txt').read_text()
 pages = {url: Page(url) for url in URLS}
 assert len(pages) == len(URLS)
+quote_url = pages[BASE + 'get-a-quote.html'].forms['estimate']
+for path in ('', 'about.html'):
+    assert pages[BASE + path].forms['feedback'] == quote_url, path
 assert len({page.description for page in pages.values()}) == len(pages)
 questions = [q for page in pages.values() for q in page.questions]
 assert len(questions) == len(set(questions)), 'Duplicate FAQ markup'
@@ -100,4 +109,4 @@ for page in pages.values():
                 assert parts.fragment in pages[target].ids, (page.url, link)
         else:
             assert Path(parts.path[1:]).is_file(), (page.url, link)
-print(f'{len(pages)} pages passed canonical, structured data, contact and link checks')
+print(f'{len(pages)} pages passed canonical, structured data, contact, form and link checks')

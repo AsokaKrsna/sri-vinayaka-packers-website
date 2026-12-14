@@ -5,7 +5,9 @@ const { readFileSync } = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const base = new URL(process.argv[2] || "http://127.0.0.1:3000/");
-const endpoint = "https://script.google.com/macros/s/LOCAL_TEST/exec";
+const endpoint = readFileSync("get-a-quote.html", "utf8").match(
+  /action="(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)"/,
+)[1];
 const rows = [
   ["Status", "Stars", "Comment", "Received", "Submission ID", "Consent"],
 ];
@@ -107,17 +109,7 @@ assert.deepEqual(env.doGet(), {
       await page.route("**/*", (route) => {
         const request = route.request(),
           url = new URL(request.url());
-        if (url.origin === base.origin) {
-          if (url.pathname.endsWith("/js/reviews.js"))
-            return route.fulfill({
-              contentType: "text/javascript",
-              body: readFileSync("assets/js/reviews.js", "utf8").replace(
-                /const RATINGS_URL = .*?;/,
-                'const RATINGS_URL = "' + endpoint + '";',
-              ),
-            });
-          return route.continue();
-        }
+        if (url.origin === base.origin) return route.continue();
         if (url.href !== endpoint) {
           if (url.hostname.endsWith("pageclip.co"))
             errors.push("Pageclip received a public review");

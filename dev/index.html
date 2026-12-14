@@ -307,8 +307,8 @@
         ]
       }
     </script>
-    <script defer src="assets/js/main.js?v=8"></script>
-    <script defer src="assets/js/reviews.js?v=2"></script>
+    <script defer src="assets/js/main.js?v=9"></script>
+    <script defer src="assets/js/reviews.js?v=3"></script>
     <script defer src="assets/js/journey.js?v=5"></script>
 
   </head>
@@ -962,11 +962,6 @@
           method="dialog" onsubmit="event.preventDefault()"
         >
           <input
-            type="hidden"
-            name="request_type"
-            value="Private customer review"
-          />
-          <input
             type="text"
             hidden
             name="website"
@@ -1023,11 +1018,11 @@
             >Add a comment (optional)<textarea
               name="message"
               rows="2"
-              maxlength="1000"
+              maxlength="180"
             ></textarea>
           </label>
           <button type="button" class="button send-review" disabled>
-            Send review
+            Share review
             <svg
               class="icon"
               aria-hidden="true"
