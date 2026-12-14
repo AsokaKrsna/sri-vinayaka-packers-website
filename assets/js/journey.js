@@ -24,7 +24,125 @@
   let tick = 0;
   let pending = false;
 
+  // Only request the backup on a stalled or unavailable video. Each small
+  // sheet has 12 poses at 15 fps. A jump needs just the sheet at its target.
+  const canvas = document.createElement("canvas");
+  canvas.className = "move-backup";
+  canvas.hidden = true;
+  canvas.setAttribute("aria-hidden", "true");
+  film.after(canvas);
+  const sheets = new Map();
+  let pose = -1;
+  let usingFrames = false;
+  let monitor;
+  let playing;
+  let progress = 0;
+
+  function hideFrames() {
+    pose = -1;
+    canvas.hidden = true;
+    sheets.clear();
+  }
+
+  function drawFrame() {
+    const sheet = Math.floor(pose / 12);
+    const image = sheets.get(sheet);
+    if (!image?.naturalWidth) return;
+    const w = image.naturalWidth / 3,
+      h = image.naturalHeight / 4;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.drawImage(
+      image,
+      (pose % 3) * w,
+      (Math.floor(pose / 3) % 4) * h,
+      w,
+      h,
+      0,
+      0,
+      w,
+      h,
+    );
+    canvas.dataset.pose = pose;
+    canvas.hidden = false;
+    story.classList.toggle("handover", pose >= 213);
+  }
+
+  function sheetFor(index, retry = false) {
+    if (index < 0 || index >= 18 || sheets.has(index)) return;
+    const image = new Image();
+    sheets.set(index, image);
+    image.decoding = "async";
+    image.onload = () => {
+      if (sheets.get(index) === image && Math.floor(pose / 12) === index)
+        drawFrame();
+    };
+    image.onerror = () => {
+      if (sheets.get(index) !== image) return;
+      sheets.delete(index);
+      if (Math.floor(pose / 12) !== index) return;
+      // Both media paths failed. Keep the quote and a short static section.
+      if (!retry) sheetFor(index, true);
+      else if (usingFrames) unavailable();
+    };
+    const suffix = String(index).padStart(2, "0");
+    const url = new URL(
+      selected.replace(/\.mp4(?=\?|$)/, "-" + suffix + ".webp"),
+      document.baseURI,
+    );
+    if (retry) url.searchParams.set("retry", "1");
+    image.src = url.href;
+  }
+
+  function showFrames() {
+    const next = Math.min(215, Math.round(progress * 216));
+    if (next === pose && sheets.has(Math.floor(pose / 12))) return;
+    const direction = next >= pose ? 1 : -1;
+    pose = next;
+    const sheet = Math.floor(pose / 12);
+    for (const key of sheets.keys()) {
+      if (Math.abs(key - sheet) > 1) sheets.delete(key);
+    }
+    sheetFor(sheet);
+    drawFrame();
+    if ((direction > 0 && pose % 12 >= 7) || (direction < 0 && pose % 12 <= 4))
+      sheetFor(sheet + direction);
+  }
+
+  function stopMonitor() {
+    clearTimeout(monitor);
+    monitor = 0;
+  }
+
+  // A pending play() promise, a silent decoder freeze and a seek that
+  // never emits seeked all need a clock independent of the video events.
+  function watchProgress() {
+    if (monitor || usingFrames) return;
+    const before = film.currentTime;
+    const decoded = film.getVideoPlaybackQuality?.().totalVideoFrames;
+    monitor = setTimeout(() => {
+      monitor = 0;
+      if (document.hidden || !loaded || usingFrames) return;
+      const { top, bottom } = story.getBoundingClientRect();
+      if (top >= innerHeight || bottom <= 0) return;
+      if (!film.seeking && Math.abs(position() - target) <= halfFrame) return;
+      const advanced = Math.abs(film.currentTime - before) >= halfFrame;
+      const painted =
+        decoded === undefined ||
+        film.getVideoPlaybackQuality().totalVideoFrames !== decoded;
+      if (advanced && painted) return watchProgress();
+      pause();
+      usingFrames = true;
+      showFrames();
+    }, 450);
+  }
+
   function pause() {
+    stopMonitor();
+    playing = null;
     cancelAnimationFrame(tick);
     tick = 0;
     if (!film.paused) film.pause();
@@ -50,7 +168,9 @@
 
   function follow() {
     tick = 0;
-    if (!loaded || film.seeking || document.hidden) return;
+    if (!loaded || usingFrames || document.hidden) return;
+    watchProgress();
+    if (film.seeking) return;
     handover();
     if (blocked) return scrub();
 
@@ -80,12 +200,15 @@
       Math.max(0.3, Math.sqrt(1.3 * remaining), 1.5 * remaining),
     );
     if (Math.abs(film.playbackRate - speed) > 0.04) film.playbackRate = speed;
-    if (film.paused) {
-      film.play().catch((error) => {
-        if (error.name === "AbortError") return;
+    if (film.paused && !playing) {
+      const attempt = film.play();
+      playing = attempt;
+      attempt.catch(() => {
+        if (playing !== attempt) return;
         pause();
         blocked = true;
         backwards = false;
+        watchProgress();
         scrub();
       });
     }
@@ -124,6 +247,9 @@
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = null;
     loaded = false;
+    blocked = false;
+    usingFrames = false;
+    hideFrames();
     backwards = false;
     target = 0;
     story.classList.remove("moving", "handover");
@@ -134,6 +260,7 @@
     selected = path;
     retrying = retry;
     story.classList.add("cinematic");
+    schedule();
     request = new AbortController();
     const { signal } = request;
     deadline = setTimeout(recover, retry ? 30000 : 12000);
@@ -154,8 +281,13 @@
       load(selected, true);
       return;
     }
-    // Don't leave a visitor scrolling through a pinned still on a real
-    // media failure. Keep the illustration, text and quote link available.
+    clearSource();
+    usingFrames = true;
+    film.dispatchEvent(new Event("unavailable"));
+    schedule();
+  }
+
+  function unavailable() {
     clearSource();
     story.classList.remove("cinematic");
     film.dispatchEvent(new Event("unavailable"));
@@ -176,33 +308,44 @@
       return;
     clearTimeout(deadline);
     loaded = true;
+    usingFrames = false;
     story.classList.add("moving");
     // A late load, rotation or restored tab can start inside the story.
     // Pick up the visitor's actual position without changing their scroll.
-    target = destination(story.getBoundingClientRect().top);
+    progress = fractionAt(story.getBoundingClientRect().top);
+    target = destination(progress);
     if (Math.abs(film.currentTime - target) > halfFrame)
       film.currentTime = target;
     schedule();
   }
 
-  function destination(top) {
+  function fractionAt(top) {
     const travel = quote.offsetTop - frame.offsetHeight;
     const fraction = Math.min(1, Math.max(0, -top / travel));
     // Give the packing and handover more scroll distance. Gently pick up
     // speed for the drive in between, with no jumps going either way.
     const road = Math.min(1, Math.max(0, (fraction - 0.32) / 0.41));
-    const progress = 0.91 * fraction + 0.09 * road * road * (3 - 2 * road);
+    return 0.91 * fraction + 0.09 * road * road * (3 - 2 * road);
+  }
+
+  function destination(progress) {
     return halfFrame + progress * (film.duration / 2 - 2 * halfFrame);
   }
 
   function update() {
     pending = false;
     if (document.hidden) return pause();
-    if (!loaded || film.seeking) return;
-    handover();
+    if (!story.classList.contains("cinematic")) return;
     const { top, bottom } = story.getBoundingClientRect();
-    const next = destination(top);
-    if (top >= innerHeight || bottom < 0) {
+    const visible = top < innerHeight && bottom > 0;
+    // Always read the latest scroll position, including during a seek.
+    progress = fractionAt(top);
+    if (usingFrames || !loaded) {
+      if (visible && (usingFrames || progress > 0 || pose !== -1)) showFrames();
+      return;
+    }
+    const next = destination(progress);
+    if (!visible) {
       pause();
       target = next;
       if (Math.abs(position() - target) > halfFrame) {
@@ -211,6 +354,12 @@
       }
       return;
     }
+    if (film.seeking) {
+      watchProgress();
+      return;
+    }
+    if (pose !== -1) hideFrames();
+    handover();
     if (next === target && tick) return;
     // A decoder can run a frame past the stop. Avoid reversing for that
     // rounding error if the visitor is still going the same way.
@@ -228,6 +377,7 @@
     if (backwards !== reverse && !blocked) {
       pause();
       backwards = reverse;
+      watchProgress();
       film.currentTime = film.duration - film.currentTime;
       return;
     }
@@ -245,34 +395,40 @@
   // once metadata arrives also wakes up a metadata-only preload.
   film.addEventListener("loadedmetadata", () => {
     if (!loaded && film.readyState === HTMLMediaElement.HAVE_METADATA) {
-      film.currentTime = destination(story.getBoundingClientRect().top);
+      film.currentTime = destination(
+        fractionAt(story.getBoundingClientRect().top),
+      );
     }
   });
   film.addEventListener("loadeddata", ready);
   film.addEventListener("canplay", () => {
     ready();
     if (loaded) clearTimeout(deadline);
+    schedule();
   });
-  // A stream can also lose its connection after the opening shot.
-  // Do not retry a paused film that is simply done preloading.
-  film.addEventListener("waiting", () => {
-    if (!loaded || film.paused) return;
-    clearTimeout(deadline);
-    deadline = setTimeout(() => {
-      if (!film.paused && film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)
-        recover();
-    }, 12000);
-  });
+  film.addEventListener("waiting", schedule);
+  film.addEventListener("stalled", schedule);
   film.addEventListener("error", recover);
   film.addEventListener("seeked", () => {
     ready();
+    // A slow seek may finish after the visitor has scrolled elsewhere.
+    // Keep the backup visible until the decoder reaches the latest pose.
+    if (usingFrames && loaded && !film.seeking) {
+      target = destination(progress);
+      if (Math.abs(position() - target) > 1 / 30) {
+        backwards = false;
+        film.currentTime = target;
+        return;
+      }
+      usingFrames = false;
+    }
     schedule();
   });
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", selectCut);
   addEventListener("pageshow", selectCut);
   addEventListener("online", () => {
-    if (!loaded) load(selected);
+    if (!loaded || usingFrames) load(selected);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();

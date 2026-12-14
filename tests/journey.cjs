@@ -141,9 +141,11 @@ async function check(browser, width, height, cut) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const videos = new Set();
+  const backups = new Set();
   page.on("request", (request) => {
     const file = new URL(request.url()).pathname.split("/").pop();
     if (file.endsWith(".mp4")) videos.add(file);
+    if (/move-\w+-\d+\.webp$/.test(file)) backups.add(file);
   });
   await page.route("**/*", (route) =>
     new URL(route.request().url()).origin === new URL(home).origin
@@ -307,6 +309,7 @@ async function check(browser, width, height, cut) {
     null,
     { timeout: 16000 },
   );
+  assert.equal(backups.size, 0, "healthy video requested backup frames");
   const peak = await page.evaluate(() => window.peakRate);
   assert(peak > 0 && peak <= 1.31, "rapid scroll exceeded playback limit");
   const quote = scene.getByRole("link", { name: "Request a quote" });

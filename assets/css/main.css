@@ -1486,7 +1486,8 @@ details + .button {
 /* The first frame and the film share the entire visible viewport, even
    while the address bar on a phone is appearing or disappearing. */
 .cinematic:not(.moving) .move-still,
-.cinematic video {
+.cinematic video,
+.cinematic .move-backup:not([hidden]) {
   display: block;
   position: absolute;
   inset: 0;
