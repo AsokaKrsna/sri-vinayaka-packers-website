@@ -115,16 +115,11 @@ void carrier(float side) {
     ball(elbow, V(.074), skin, 32);
     rod(elbow, wrist, .074, skin, 32, .046);
     ball(wrist, V(.047), skin, 28);
-    ball({side * .581, .813, wrist.z}, {.078, .04, .058}, skin, 28);
-    for (int i = 0; i < 4; i++) {
-      V root(side * .548, .811, wrist.z + z * (.036 - .024 * i));
-      finger(root, root + V(-side * .039, -.004, 0),
-             root + V(-side * .075, .002, 0), root + V(-side * .093, .018, 0),
-             .016, skin);
-    }
-    finger(wrist, wrist + V(.009 * side, .049, .021 * z),
-           wrist + V(-.04 * side, .086, .016 * z),
-           wrist + V(-.069 * side, .103, .012 * z), .023, skin);
+    // One cupped palm against the base, with the thumb at the side.
+    ball({side * .555, .813, wrist.z}, {.106, .037, .058}, skin, 36);
+    finger(wrist, wrist + V(.006 * side, .039, .02 * z),
+           wrist + V(-.023 * side, .069, .021 * z),
+           wrist + V(-.054 * side, .084, .018 * z), .024, skin);
   }
 }
 void teamPortrait() {
