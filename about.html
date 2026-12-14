@@ -55,7 +55,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/main.css?v=7" />
+    <link rel="stylesheet" href="assets/css/main.css?v=8" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -232,7 +232,7 @@
       }
     </script>
     <script defer src="assets/js/main.js?v=9"></script>
-    <script defer src="assets/js/reviews.js?v=3"></script>
+    <script defer src="assets/js/reviews.js?v=4"></script>
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-7HK8FTK888"
@@ -453,8 +453,8 @@
         </button>
         <h2 id="review-heading">How did we do?</h2>
         <p id="privacy">
-          Your rating and comment may be published here after review. Leave out
-          personal details.
+          Your name, rating and comment may be published here after approval.
+          Leave out contact details.
         </p>
         <form
           id="feedback"
@@ -514,6 +514,17 @@
               >
             </div>
           </fieldset>
+          <label
+            >Your name<input
+              type="text"
+              name="displayName"
+              autocomplete="nickname"
+              placeholder="First name or nickname"
+              required
+              pattern=".*\S.*"
+              title="Enter a first name or nickname"
+              maxlength="40"
+          /></label>
           <label
             >Add a comment (optional)<textarea
               name="message"

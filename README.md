@@ -15,7 +15,7 @@ Static site for [srivinayakapackers.in](https://srivinayakapackers.in/). Serve t
 
 The [quote and ratings integration](ratings/README.md) uses a regular Gmail account. The Apps Script setup creates a Google Form for quotes. The response editor is private. The app sends an alert to the owner after a website submission and uses a form submission trigger for direct entries. It retains the 200 most recent request IDs for retry protection. Run `CHROMIUM_PATH=/usr/bin/chromium node tests/google-quotes.cjs` with the local server running to exercise this flow offline.
 
-Visitors can submit a star rating with an optional comment without logging in. Submissions start as Pending in the private **Website ratings** sheet. Only Approved website ratings count toward the public average. Existing testimonials, legacy comments and private feedback stay separate. Run `CHROMIUM_PATH=/usr/bin/chromium node tests/ratings.cjs` to test moderation and retries with an in-memory sheet. Both tests intercept requests to the configured Apps Script deployment.
+Visitors enter a first name or nickname, select a star rating and can add an optional comment without logging in. Existing installations can [enable names in the current sheet](ratings/README.md#add-names-to-an-existing-ratings-sheet). Submissions start as Pending in the private **Website ratings** sheet. Only Approved website ratings count toward the public average. Existing testimonials, legacy comments and private feedback stay separate. Run `CHROMIUM_PATH=/usr/bin/chromium node tests/ratings.cjs` to test moderation and retries with an in-memory sheet. Both tests intercept requests to the configured Apps Script deployment.
 
 ## Film
 

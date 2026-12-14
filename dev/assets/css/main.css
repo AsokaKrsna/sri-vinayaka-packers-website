@@ -2414,11 +2414,13 @@ body:has(#review-dialog[open]) {
   gap: 14px;
   grid-template-columns: minmax(0, 1fr);
 }
-#feedback textarea {
-  padding: 10px;
-  border-width: 1px;
-  resize: vertical;
+#feedback :is(input[type="text"], textarea) {
+  padding: 10px 12px;
+  border: 1px solid var(--ink);
   line-height: 1.4;
+}
+#feedback textarea {
+  resize: vertical;
 }
 #feedback :is(fieldset, legend) {
   margin: 0;
@@ -2490,6 +2492,31 @@ body:has(#review-dialog[open]) {
   text-decoration: underline;
   text-underline-offset: 4px;
   padding: 10px 0;
+}
+@media (max-height: 660px) {
+  #review-dialog {
+    padding: 15px 18px;
+  }
+  #review-dialog h2 {
+    font-size: 28px;
+    margin: 4px 0 10px;
+  }
+  #privacy {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  #feedback {
+    margin: 12px 0 4px;
+    gap: 9px;
+  }
+  #feedback :is(input[type="text"], textarea) {
+    margin-top: 4px;
+    padding: 8px 10px;
+  }
+  #feedback .button {
+    margin-top: 4px;
+    padding: 10px;
+  }
 }
 /* A line drawing of the barrage across the Krishna River. */
 .site-footer {

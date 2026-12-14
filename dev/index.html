@@ -68,7 +68,7 @@
         );
       }
     </script>
-    <link rel="stylesheet" href="assets/css/main.css?v=7" />
+    <link rel="stylesheet" href="assets/css/main.css?v=8" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -308,7 +308,7 @@
       }
     </script>
     <script defer src="assets/js/main.js?v=9"></script>
-    <script defer src="assets/js/reviews.js?v=3"></script>
+    <script defer src="assets/js/reviews.js?v=4"></script>
     <script defer src="assets/js/journey.js?v=5"></script>
 
   </head>
@@ -586,27 +586,27 @@
             <source
               media="(max-aspect-ratio: 7/10)"
               srcset="assets/film/move-portrait.webp?v=6"
-              data-film="assets/film/move-portrait.mp4?v=6"
+              data-film="assets/film/move-portrait.mp4?v=7"
             />
             <source
               media="(min-aspect-ratio: 48/25)"
               srcset="assets/film/move-cinema.webp?v=6"
-              data-film="assets/film/move-cinema.mp4?v=6"
+              data-film="assets/film/move-cinema.mp4?v=7"
             />
             <source
               media="(min-aspect-ratio: 13/10)"
               srcset="assets/film/move-wide.webp?v=6"
-              data-film="assets/film/move-wide.mp4?v=6"
+              data-film="assets/film/move-wide.mp4?v=7"
             />
             <source
               media="all"
               srcset="assets/film/move-square.webp?v=6"
-              data-film="assets/film/move-square.mp4?v=6"
+              data-film="assets/film/move-square.mp4?v=7"
             />
             <img
               class="move-still"
               src="assets/film/opening.webp"
-              alt="Sri Vinayaka has 18+ years of experience and has served 3,000+ customers. We pack with care, list, check and seal your goods. Our team loads the truck, transports your belongings across India and unpacks each item where it belongs. You verify the list with us at delivery."
+              alt="Sri Vinayaka has 18+ years of experience and has served 3,000+ customers. We pack each item as if it were our own. We list, check and seal your goods, then do the heavy lifting. Across town or across India, we keep your goods safe all the way to your door. We unpack and set up each room, then check the list with you."
               width="1104"
               height="621"
             />
@@ -1014,6 +1014,17 @@
               >
             </div>
           </fieldset>
+          <label
+            >Your name<input
+              type="text"
+              name="displayName"
+              autocomplete="nickname"
+              placeholder="First name or nickname"
+              required
+              pattern=".*\S.*"
+              title="Enter a first name or nickname"
+              maxlength="40"
+          /></label>
           <label
             >Add a comment (optional)<textarea
               name="message"

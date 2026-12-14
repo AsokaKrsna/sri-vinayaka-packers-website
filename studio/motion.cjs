@@ -135,7 +135,8 @@ function framing(id) {
     layout(1.038, 1.028, 1.033, 0.879) +
       layout(0.17, 0.303, 0.46, 0.146) * bridge,
     0.5,
-    layout(0.626, 0.59, 0.558, 0.633) - 0.093 * bridge,
+    layout(0.626, 0.59, 0.558, 0.633) -
+      layout(0.044, 0.011, 0.06, 0.029) * bridge,
   );
   move(
     pulse(id, 257, 284, 298, 316),
@@ -312,8 +313,8 @@ function lettering(id) {
     const top =
       layout(0.16, 0.188, 0.248, 0.161) + 0.5 * (1 - emerge) + 0.45 * out;
     const lines = portrait
-      ? ["Each item is", "packed with", "care and love."]
-      : ["Each item is packed", "with care and love."];
+      ? ["We pack each item", "as if it were", "our own."]
+      : ["We pack each item", "as if it were our own."];
     ctx.save();
     ctx.beginPath();
     ctx.rect(
@@ -344,8 +345,8 @@ function lettering(id) {
       layout(0.195, 0.675, 0.657, 0.17) +
       (wide ? 0.032 : 0.41) * (1 - arrival + exit);
     const lines = wide
-      ? ["Loaded by", "professionals", "with the", "utmost care."]
-      : ["Loaded by professionals", "with the utmost care."];
+      ? ["Then we do", "the heavy", "lifting."]
+      : ["Then we do", "the heavy lifting."];
     headline(
       lines,
       x,
@@ -353,7 +354,7 @@ function lettering(id) {
       layout(0.31, 0.645, 0.801, 0.261),
       0.113,
       align,
-      wide ? [ink, blue, ink, ink] : [ink, blue],
+      wide ? [ink, blue, blue] : [ink, blue],
     );
   }
   if (id >= 265 && id <= 317) {
@@ -364,7 +365,7 @@ function lettering(id) {
     ctx.rect(0, 0, width, height * layout(0.441, 0.415, 0.443, 0.438));
     ctx.clip();
     headline(
-      ["Delivered", "across India."],
+      ["all the way", "to your door."],
       0.5,
       top,
       layout(0.338, 0.456, 0.67, 0.274),
@@ -382,13 +383,13 @@ function lettering(id) {
     const y = layout(0.368, 0.691, 0.695) + (wide ? 0.056 : 0.382) * (1 - lift);
     const x = wide ? layout(0.555, 0, 0, 0.559) + 0.521 * (1 - lift) : 0.5;
     const lines = wide
-      ? ["Unpacked and", "placed right", "where it belongs."]
-      : ["Unpacked and placed", "right where it belongs."];
+      ? ["We unpack", "and set up", "each room."]
+      : ["We unpack and", "set up each room."];
     headline(
       lines,
       x,
       y,
-      layout(0.331, 0.607, 0.766, 0.348),
+      layout(0.277, 0.607, 0.766, 0.252),
       0.114,
       align,
       wide ? [ink, ink, blue] : [ink, blue],
@@ -444,34 +445,66 @@ function foreground(id) {
     ctx.save();
     ctx.globalAlpha = sign;
     const x = wide ? 0.129 - 0.085 * (1 - sign) : 0.5;
-    const y = wide ? 0.391 : layout(0, 0.194, 0.223) - 0.048 * (1 - sign);
+    const y = wide ? 0.34 : layout(0, 0.209, 0.212) - 0.048 * (1 - sign);
     headline(
-      wide ? ["Verified", "by you."] : ["Verified by you."],
+      wide
+        ? ["We check", "the list", "together."]
+        : portrait
+          ? ["We check the list", "together."]
+          : ["We check the list together."],
       x,
       y,
-      layout(0.296, 0.56, 0.76, 0.253),
+      layout(0.296, 0.643, 0.76, 0.253),
       0.115,
       wide ? "left" : "center",
-      wide ? [ink, blue] : blue,
+      wide ? [ink, ink, blue] : portrait ? [ink, blue] : blue,
     );
     ctx.restore();
   }
-  const drive = pulse(id, 185, 195, 204, 214);
-  if (drive) {
-    ctx.save();
-    ctx.globalAlpha = drive;
-    const y = layout(0.17, 0.204, 0.227, 0.161) - 0.075 * (1 - drive);
-    headline(
-      wide ? ["Safe driving, all the way."] : ["Safe driving,", "all the way."],
-      0.5,
-      y,
-      layout(0.474, 0.56, 0.686, 0.406),
-      0.102,
-      "center",
-      ink,
-    );
-    ctx.restore();
-  }
+  const drive = pulse(id, 182, 192, 262, 272);
+  if (drive) roadTitle(id, drive);
+}
+
+// The near bridge tower crosses the camera at frame 218. Let its leading
+// edge take the first line away and its trailing edge reveal the second.
+// Both directions use the same cut, so the wipe reverses with the truck.
+function roadTitle(id, drive) {
+  const bridge = pulse(id, 200, 222, 231, 251);
+  const y = layout(0.16, 0.19, 0.227, 0.14) - 0.052 * (1 - drive);
+  ctx.save();
+  ctx.globalAlpha = drive;
+  // Extend the morning haze into the skyline behind passing street lamps.
+  const sky = ctx.createLinearGradient(
+    0,
+    0,
+    0,
+    height * layout(0.31, 0.38, 0.365, 0.29),
+  );
+  sky.addColorStop(0, "rgba(255,252,242,0.64)");
+  sky.addColorStop(0.55, "rgba(255,252,242,0.5)");
+  sky.addColorStop(1, "rgba(255,252,242,0)");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, height);
+  // Keep both phrases intact if scrolling stops during the crossing.
+  const tower = id - 218;
+  const hold = ease(0, 5, Math.abs(tower));
+  const first = wide
+    ? ["Across town or across India,"]
+    : ["Across town", "or across India,"];
+  const next = wide
+    ? ["we keep your goods safe"]
+    : ["we keep your", "goods safe"];
+  ctx.globalAlpha *= hold;
+  headline(
+    tower < 0 ? first : next,
+    0.5 + Math.sign(tower) * (1 - hold) * 0.08,
+    y - bridge * 0.012,
+    layout(0.494, 0.56, 0.686, 0.426),
+    0.102,
+    "center",
+    ink,
+  );
+  ctx.restore();
 }
 
 function payoff(end) {

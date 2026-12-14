@@ -182,15 +182,26 @@ const HEADERS = [
   "Received",
   "Submission ID",
   "Consent",
+  "Display name",
 ];
-const CONSENT = "public-v1";
-const FEED = "approved-v1";
+const ANONYMOUS = "public-v1";
+const NAMED = "public-v2";
+const FEED = "approved-v2";
 
 function setupRatings() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = book.getSheetByName(TAB) || book.insertSheet(TAB);
+  // Upgrade the original six-column sheet in place. Never overwrite a
+  // custom column, even one with a blank heading and data underneath.
   if (sheet.getLastRow() && !hasHeaders_(sheet)) {
-    throw new Error("Start with a new spreadsheet to protect existing data.");
+    const previous = HEADERS.slice(0, -1);
+    if (
+      sheet.getLastColumn() !== previous.length ||
+      !hasHeaders_(sheet, previous)
+    )
+      throw new Error(
+        "Check the Website ratings headers and column G. Existing data was left unchanged.",
+      );
   }
   sheet
     .getRange(1, 1, 1, HEADERS.length)
@@ -203,6 +214,8 @@ function setupRatings() {
   sheet.setColumnWidth(2, 70);
   sheet.setColumnWidth(3, 415);
   sheet.setColumnWidth(4, 185);
+  sheet.setColumnWidth(7, 200);
+  sheet.getRange("G2:G").setNumberFormat("@").setWrap(true);
   sheet.getRange("C2:C").setNumberFormat("@").setWrap(true);
   sheet.getRange("D2:D").setNumberFormat("yyyy-mm-dd hh:mm");
   sheet
@@ -219,9 +232,9 @@ function setupRatings() {
   CacheService.getScriptCache().remove(FEED);
 }
 
-function hasHeaders_(sheet) {
-  const labels = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
-  return HEADERS.every((label, index) => labels[index] === label);
+function hasHeaders_(sheet, headers = HEADERS) {
+  const labels = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+  return headers.every((label, index) => labels[index] === label);
 }
 
 function ratingsSheet_() {
@@ -244,10 +257,10 @@ function publicRatings_(rows) {
     sum = 0;
   const reviews = [];
   for (let i = rows.length - 1; i >= 0; i--) {
-    const [status, rating, comment, , , consent] = rows[i];
+    const [status, rating, comment, , , consent, displayName] = rows[i];
     if (
       status !== "Approved" ||
-      consent !== CONSENT ||
+      (consent !== ANONYMOUS && consent !== NAMED) ||
       !Number.isInteger(rating) ||
       rating < 1 ||
       rating > 5
@@ -255,10 +268,19 @@ function publicRatings_(rows) {
       continue;
     count++;
     sum += rating;
-    if (typeof comment === "string" && comment.trim() && reviews.length < 12)
-      reviews.push({ rating, comment: comment.trim().slice(0, 180) });
+    if (typeof comment === "string" && comment.trim() && reviews.length < 12) {
+      const review = { rating, comment: comment.trim().slice(0, 180) };
+      // Older customers only consented to a public rating and comment.
+      if (
+        consent === NAMED &&
+        typeof displayName === "string" &&
+        displayName.trim()
+      )
+        review.displayName = displayName.trim().slice(0, 40);
+      reviews.push(review);
+    }
   }
-  return { count, sum, reviews };
+  return { count, sum, reviews, displayNames: true };
 }
 
 function doGet() {
@@ -295,9 +317,15 @@ function doPost(event) {
         : "<h1>We couldn’t confirm your request</h1><p>Go back to try again or call +91 99664 16323.</p>",
     ).addMetaTag("viewport", "width=device-width, initial-scale=1");
   }
+  // Older tabs can finish anonymous reviews during the deployment.
+  const name =
+    data && typeof data.displayName === "string" ? data.displayName.trim() : "";
   if (
     !data ||
-    data.consent !== CONSENT ||
+    (data.consent !== NAMED && data.consent !== ANONYMOUS) ||
+    (data.consent === NAMED
+      ? !name || name.length > 40 || /[\r\n]/.test(name)
+      : !!name) ||
     data.website ||
     !/^[1-5]$/.test(data.rating) ||
     !/^[a-f0-9]{32}$/.test(data.id) ||
@@ -319,15 +347,15 @@ function doPost(event) {
         .findNext();
     if (!duplicate) {
       const comment = (data.comment || "").trim();
-      // Force untrusted comments to be literal text, including formulas.
-      const literal = comment ? "'" + comment : "";
+      // Write both visitor-supplied strings as literal text, including formulas.
       sheet.appendRow([
         "Pending",
         Number(data.rating),
-        literal,
+        comment ? "'" + comment : "",
         new Date(),
         data.id,
-        CONSENT,
+        data.consent,
+        name ? "'" + name : "",
       ]);
       SpreadsheetApp.flush();
     }
