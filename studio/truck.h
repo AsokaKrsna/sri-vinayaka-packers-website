@@ -87,35 +87,29 @@ void signpost(V p, int id) {
   box({0, 3.15, 0}, {3.53, .975, .085}, steel, .039);
   decal({0, 3.15, .049}, 3.48, .949, id);
 }
-void road(float t, float dist, float rise) {
+void road(float dist) {
   // Flyover over the river. All scenery moves in the truck's local frame.
   Group ground(tr({-dist, 0, 0}));
-  {
-    Group skyline(tr({0, -(1 - rise) * 32, 0}));
-    box({52, -4, 0}, {440, .12, 310}, {0x4899ac, WATER});
-    for (int i = -5; i < 30; i++) {
-      float x = i * 5;
-      ball({x, -6, -47 + 8 * sin(i * 3.1)}, {19, 10 + 8 * rand01(i), 16},
-           0x507f78, 32);
-      ball({x, -5, -28 + 1.6 * sin(i * 1.67)}, {9, 4 + 4 * rand01(i + 6), 9},
-           0x668450, 20);
-      if (i < 5 || i > 16) {
-        for (int j = 0; j < 4; j++) {
-          float h = 4 + rand01(i * 4 + j) * 12;
-          V p(x + j * 3 - 4, h * .5 - 4, -21 + sin(j * 5 + i) * 5);
-          box(p, {3.5, h, 3.3}, j % 2 ? 0xf4d1ac : 0xf8e4ca, .07);
-          for (float a = 1; a < h; a += 1.15)
-            box(p + V(0, a - h / 2, 1.62), {2.63, .55, .125}, 0x496679);
-        }
+  box({52, -4, 0}, {440, .12, 310}, {0x4899ac, WATER});
+  for (int i = -5; i < 30; i++) {
+    float x = i * 5;
+    ball({x, -6, -47 + 8 * sin(i * 3.1)}, {19, 10 + 8 * rand01(i), 16},
+         0x507f78, 32);
+    ball({x, -5, -28 + 1.6 * sin(i * 1.67)}, {9, 4 + 4 * rand01(i + 6), 9},
+         0x668450, 20);
+    if (i < 2 || i > 8) {
+      for (int j = 0; j < 4; j++) {
+        float h = 4 + rand01(i * 4 + j) * 12;
+        V p(x + j * 3 - 4, h * .5 - 4, -21 + sin(j * 5 + i) * 5);
+        box(p, {3.5, h, 3.3}, j % 2 ? 0xf4d1ac : 0xf8e4ca, .07);
+        for (float a = 1; a < h; a += 1.15)
+          box(p + V(0, a - h / 2, 1.62), {2.63, .55, .125}, 0x496679);
       }
     }
   }
-  box({55, -.51, 0}, {190, 1, 9},
-      int(255 - 186 * rise) * 65536 + int(236 - 167 * rise) * 256 +
-          int(203 - 120 * rise));
+  box({55, -.51, 0}, {190, 1, 9}, 0x454553);
   for (int i = -5; i < 36; i++) {
     float x = i * 4;
-    Group rail(tr({0, -(1 - rise) * 8, 0}));
     box({x, 0, -2.15}, {2.4, .016, .124}, cream);
     box({x, 0, 2.15}, {2.4, .016, .124}, cream);
     for (float a : {-1.f, 1.f}) {
@@ -128,24 +122,22 @@ void road(float t, float dist, float rise) {
         box({x, .82, 4.28 * a}, {4, .166, .09}, steel);
       }
     }
-    if (i % 4 == 0) {
+    if (i % 6 == 0) {
       cyl({x, 3, -4.41}, .064, 6, steel);
       rod({x, 5.97, -4.41}, {x, 6.32, -2.58}, .053, steel);
       box({x, 6.29, -2.42}, {.48, .1, .71}, 0xfbca72, .045);
     }
   }
-  Group towers(tr({0, -(1 - rise) * 14, 0}));
-  for (int i : {36, 64}) {
-    for (float a : {-1.f, 1.f}) {
-      float z = a * 5.14;
-      box({i, 4.61, z}, {.65, 11, .66}, cream, .05);
-      for (int j = 1; j < 10; j++)
-        for (int dir : {-1, 1})
-          rod({i, 10 - j * .35, z}, {i + j * 1.34 * dir, 0, z}, .025, cream, 8);
-    }
-    box({i, 9.4, 0}, {.72, .57, 10}, cream, .06);
+  for (int i : {15, 32}) {
+    // Keep the near lane clear. Cables on the far side establish the
+    // river crossing without sweeping in front of the cab or title.
+    constexpr float z = -5.14f;
+    box({i, 4.61, z}, {.65, 11, .66}, cream, .05);
+    for (int j = 1; j < 10; j++)
+      for (int dir : {-1, 1})
+        rod({i, 10 - j * .35, z}, {i + j * 1.34 * dir, 0, z}, .025, cream, 8);
   }
-  signpost({12, 0, -4.22}, 13);
-  signpost({53, 0, -4.22}, 15);
-  signpost({91, 0, -4.22}, 14);
+  signpost({4, 0, -4.22}, 13);
+  signpost({23, 0, -4.22}, 15);
+  signpost({43, 0, -4.22}, 14);
 }

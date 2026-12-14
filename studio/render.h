@@ -43,7 +43,7 @@ struct Group {
 };
 enum Finish { MAT, PLASTIC, METAL, GLASS, WOOD, LINEN, GLOW, WATER };
 // Object passes for the scroll composition. Keep these independent of colour.
-enum Pass { SET, GOODS, VAN, ACTORS, LIST };
+enum Pass { SET, GOODS, VAN, ACTORS, LIST, GROUND, SKY };
 inline Pass currentPass = SET;
 struct Paint {
   Pass pass = SET;
@@ -221,6 +221,7 @@ struct Hit {
   V p, n, base;
   int type;
   float depth;
+  Pass pass;
 };
 Hit trace(V o, V d) {
   RTCRayHit h{};
@@ -228,7 +229,7 @@ Hit trace(V o, V d) {
   h.hit.geomID = RTC_INVALID_GEOMETRY_ID;
   rtcIntersect1(scene, &h);
   if (h.hit.geomID == RTC_INVALID_GEOMETRY_ID)
-    return {o + d * 500.f, -d, sky * mix(1.3f, .65f, sat(d.y)), GLOW, 500};
+    return {o + d * 500.f, -d, sky * mix(1.3f, .65f, sat(d.y)), GLOW, 500, SKY};
   auto id = h.hit.primID;
   auto f = faces[id];
   auto &a = points[f.x], &b = points[f.y], &c = points[f.z];
@@ -244,11 +245,11 @@ Hit trace(V o, V d) {
   if (col.type == WOOD)
     albedo *= .78f + .42f * noise(p * V(3, 68, 56) + noise(p * 4.f) * 1.4f);
   if (col.type == LINEN)
-    albedo *= .86f + .25f * noise(p * 260.f);
+    albedo *= .955f + .07f * noise(p * 150.f);
   if (col.type == WATER)
     n = normalize(n + V(noise(p * V(.9, 1, 6)) - .5f, 0, noise(p * 3.f) - .5f) *
                           .22f);
-  return {p, n, albedo, col.type, h.ray.tfar};
+  return {p, n, albedo, col.type, h.ray.tfar, col.pass};
 }
 // Stratified ambient and direct light samples. Filter irradiance separately
 // from albedo to preserve print, textile grain and small details.

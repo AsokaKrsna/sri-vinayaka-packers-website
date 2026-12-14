@@ -72,11 +72,11 @@
     // wheel step or a fast swipe cannot rush through the inventory or handover.
     const now = performance.now();
     if (film.paused) startedAt = now;
-    const ramp = Math.min(1, (now - startedAt) / 250);
+    const ramp = Math.min(1, (now - startedAt) / 350);
     // Ease through the last two frames so a delayed paint is less likely
     // to carry the video past the requested pose on a busy phone.
     const speed = Math.min(
-      0.45 + 1.35 * ramp,
+      0.45 + 0.85 * ramp,
       Math.max(0.3, Math.sqrt(1.3 * remaining), 1.5 * remaining),
     );
     if (Math.abs(film.playbackRate - speed) > 0.04) film.playbackRate = speed;
