@@ -109,7 +109,7 @@ const waitForPage = (page) =>
             }),
           );
         assert(paths.includes("box.png") && paths.includes("opening.webp"));
-        assert.equal(paths.filter((path) => path === "vinayaka.png").length, 3);
+        assert.equal(paths.filter((path) => path === "vinayaka.png").length, 2);
       },
       async (route, url) => {
         if (

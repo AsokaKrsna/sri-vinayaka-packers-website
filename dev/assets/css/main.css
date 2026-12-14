@@ -253,12 +253,6 @@ nav,
   display: flex;
   align-items: center;
 }
-header {
-  height: 106px;
-  justify-content: space-between;
-  position: relative;
-  z-index: 3;
-}
 .brand {
   font: 800 26px/0.97 var(--display);
   letter-spacing: -1.4px;
@@ -278,28 +272,286 @@ small {
   text-transform: uppercase;
   margin-top: 5px;
 }
+/* One persistent masthead, including over the film. Outside the two
+   controls it lets pointer events pass through to the page. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  height: clamp(74px, 11svh, 104px);
+  padding-inline: clamp(12px, 3.5vw, 64px);
+  justify-content: space-between;
+  pointer-events: none;
+}
+.site-header > * {
+  pointer-events: auto;
+}
+.nav-shell {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+  background: var(--paper);
+  border-radius: 15px;
+  box-shadow:
+    0 3px 16px #29334410,
+    0 0 0 1px #0b245012;
+}
+.nav-shell .brand {
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  font-size: clamp(17px, 2.5vmin, 22px);
+  letter-spacing: -0.045em;
+}
+.nav-shell .logo {
+  width: clamp(38px, 6vmin, 53px);
+}
+.nav-shell small {
+  font-size: 0.5em;
+  letter-spacing: 0.09em;
+  margin-top: 0.36em;
+}
+.site-header .call {
+  font-size: clamp(14px, 2vmin, 17px);
+  min-height: 44px;
+  padding: 7px clamp(10px, 1.5vw, 21px);
+  gap: 7px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.toggle {
+  display: none;
+  border: 0;
+  background: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.interactive .toggle {
+  display: grid;
+  place-items: center;
+}
+.toggle span,
+.toggle span:after {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+  transition: transform 0.23s;
+}
+.toggle span {
+  transform: translateY(-3px);
+}
+.toggle span:after {
+  content: "";
+  transform: translateY(6px);
+}
+.open .toggle span {
+  transform: rotate(45deg);
+}
+.open .toggle span:after {
+  transform: rotate(-90deg);
+}
 nav {
-  gap: clamp(22px, 3vw, 54px);
-  font-size: 17px;
+  gap: clamp(16px, 2vw, 36px);
   font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  padding-inline: 12px 24px;
 }
 nav a {
   position: relative;
-  padding: 11px 0;
+  padding: 8px 0;
 }
-nav a[aria-current]:after,
-nav a:hover:after {
+nav a:after {
   content: "";
   position: absolute;
   bottom: 4px;
   left: 0;
   width: 100%;
-  height: 4px;
+  height: 3px;
   background: var(--gold);
-  border-radius: 80% 20%;
-  transform: rotate(-3deg);
+  transform-origin: left;
+  scale: 0 1;
+  transition: scale 0.24s;
 }
-.toggle {
+nav a:is([aria-current], :hover, :focus-visible):after {
+  scale: 1;
+}
+.interactive nav {
+  transition:
+    opacity 0.26s,
+    max-width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.38s,
+    visibility 0.38s;
+  max-width: 630px;
+  overflow: clip;
+  overflow-clip-margin: 7px;
+}
+.interactive:not(.open) nav {
+  max-width: 0;
+  padding-inline: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+#main,
+#choose,
+#faq,
+#reviews,
+.work[id] {
+  scroll-margin-top: 92px;
+}
+.top-link {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  right: clamp(12px, 2.2vw, 36px);
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: white;
+  background: #0d1b34;
+  box-shadow: 0 2px 10px #19264d26;
+  border: 1px solid #ffffff5e;
+  animation: show-top 0.3s both;
+}
+.top-link svg {
+  rotate: -90deg;
+}
+@keyframes show-top {
+  from {
+    translate: 0 10px;
+    opacity: 0;
+  }
+}
+@media (max-width: 859px) {
+  .interactive nav {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 1px;
+    padding: 14px 22px;
+    background: var(--paper);
+    box-shadow: 0 12px 30px #00163125;
+    border: 1px solid #172f5624;
+    border-radius: 16px;
+    max-height: calc(100dvh - 92px);
+    overflow: auto;
+    width: min(260px, 90vw);
+    transition:
+      opacity 0.24s,
+      translate 0.24s,
+      visibility 0.24s;
+  }
+  .interactive:not(.open) nav {
+    max-width: none;
+    padding-inline: 22px;
+    translate: 0 -9px;
+  }
+  .site-header:has(.nav-shell:not(.interactive)) {
+    position: relative;
+  }
+  @media (scripting: none) {
+    .site-header {
+      margin-bottom: 68px;
+    }
+  }
+  .nav-shell:not(.interactive) nav {
+    position: absolute;
+    background: var(--paper);
+    top: 100%;
+    width: 90vw;
+    gap: 0 14px;
+    padding: 4px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 365px) {
+  .site-header .call {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  .nav-shell .brand {
+    padding-right: 0;
+    font-size: 16px;
+    gap: 4px;
+  }
+}
+@media (max-height: 510px) {
+  .site-header {
+    height: 60px;
+  }
+  .nav-shell .brand {
+    font-size: 15px;
+  }
+  .nav-shell .logo {
+    width: 33px;
+  }
+  .top-link {
+    bottom: 12px;
+  }
+}
+/* Give directional actions a new arrow that follows the departing one. */
+.icon,
+.arrow {
+  overflow: hidden;
+}
+:is(a, button):is(:hover, :focus-visible) :is(.icon, .arrow) path {
+  animation: arrow-pass 0.52s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+.guide-links .arrow {
+  --dx: 105%;
+  --dy: -105%;
+}
+@keyframes arrow-pass {
+  38% {
+    translate: var(--dx, 110%) var(--dy, 0);
+    opacity: 1;
+  }
+  39% {
+    opacity: 0;
+  }
+  40% {
+    translate: calc(-1 * var(--dx, 110%)) calc(-1 * var(--dy, 0px));
+    opacity: 0;
+  }
+  41% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+a[href^="tel:"]:is(:hover, :focus-visible) .icon path {
+  animation: ring 0.52s ease-out;
+}
+@keyframes ring {
+  18%,
+  54% {
+    translate: 2px 0;
+  }
+  35%,
+  70% {
+    translate: -2px 0;
+  }
+}
+a[href^="tel:"]:is(:hover, :focus-visible) .icon {
+  animation: call-pulse 0.64s ease-out;
+  border-radius: 50%;
+}
+@keyframes call-pulse {
+  from {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  to {
+    box-shadow: 0 0 0 0.5em transparent;
+  }
+}
+[hidden]:is(.button, .review-controls, .top-link, #feedback) {
   display: none;
 }
 .icon {
@@ -329,9 +581,6 @@ nav a:hover:after {
 .call {
   background: var(--gold);
   color: var(--ink);
-  padding: 12px 23px;
-  gap: 10px;
-  font-size: 17px;
   box-shadow: 3px 3px var(--ink);
 }
 .call .icon,
@@ -339,18 +588,11 @@ nav a:hover:after {
   fill: currentColor;
   stroke-width: 1.5;
 }
-@media (hover: hover) and (pointer: fine) {
-  .button:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px var(--ink);
-  }
-}
 .button:active {
   transform: translate(3px, 3px);
   box-shadow: none;
 }
 .number:hover,
-footer a:not(.brand):hover,
 .contact a:not(.button):hover {
   text-decoration: underline;
   text-underline-offset: 5px;
@@ -431,6 +673,8 @@ em {
   flex-wrap: wrap;
 }
 .hero-trust .icon {
+  --dx: 0px;
+  --dy: 110%;
   width: 1em;
   height: 1em;
   vertical-align: -0.15em;
@@ -633,21 +877,9 @@ article:target h3,
   color: var(--blue);
   margin-bottom: 10px;
 }
-figure,
 .end {
   text-align: center;
   padding: 8vw 6%;
-}
-blockquote {
-  font-size: clamp(30px, 3.7vw, 55px);
-  line-height: 1.13;
-  max-width: 28ch;
-  margin: 0 auto 26px;
-  letter-spacing: -0.045em;
-}
-figure {
-  background: var(--gold);
-  margin-top: 8vw;
 }
 details {
   border-top: 2px solid;
@@ -686,29 +918,11 @@ details p {
   justify-content: center;
   margin-top: 36px;
 }
-footer {
-  padding: 65px 0;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 16px;
-}
-footer .wrap {
-  display: flex;
-  gap: 36px;
-  justify-content: space-between;
-}
-
-footer p {
-  max-width: 34ch;
-  margin-top: 18px;
-}
-footer a,
 .contact a {
   display: block;
   margin-bottom: 10px;
   overflow-wrap: anywhere;
 }
-footer .number,
 .contact .number,
 .contact .button {
   display: flex;
@@ -776,67 +990,11 @@ textarea {
   .logo {
     width: 60px;
   }
-  nav {
-    gap: 18px;
-    font-size: 16px;
-  }
-  .call {
-    padding: 10px 14px;
-  }
   .wrap {
     width: 90%;
   }
 }
 @media (max-width: 850px) {
-  header {
-    height: 84px;
-    gap: 16px;
-  }
-  .call {
-    margin-left: auto;
-  }
-  .toggle {
-    display: grid;
-    place-items: center;
-    border: 0;
-    background: none;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-  .toggle span,
-  .toggle span:after {
-    width: 26px;
-    height: 3px;
-    background: var(--ink);
-    display: block;
-    transform: translateY(-4px);
-  }
-  .toggle span:after {
-    content: "";
-    transform: translateY(8px);
-  }
-  .toggle[aria-expanded="true"] span {
-    transform: rotate(45deg);
-  }
-  .toggle[aria-expanded="true"] span:after {
-    transform: rotate(-90deg);
-  }
-  nav {
-    display: none;
-    position: absolute;
-    inset: 100% 0 auto;
-    background: var(--paper);
-    border: 2px solid;
-    padding: 16px;
-    flex-direction: column;
-    gap: 2px;
-    box-shadow: 4px 4px;
-    border-radius: 14px;
-  }
-  nav.open {
-    display: flex;
-  }
   .hero {
     display: flex;
     flex-direction: column;
@@ -885,9 +1043,6 @@ textarea {
   .space {
     padding-block: 70px;
   }
-  footer .wrap {
-    flex-direction: column;
-  }
   .proof {
     font-size: 14px;
   }
@@ -901,7 +1056,6 @@ textarea {
   .page {
     padding-top: 54px;
   }
-  figure,
   .end {
     padding: 70px 6%;
   }
@@ -926,19 +1080,6 @@ textarea {
     font-size: 9px;
     letter-spacing: 0.9px;
     margin-top: 3px;
-  }
-  header {
-    gap: 9px;
-    height: 72px;
-  }
-  .toggle {
-    width: 34px;
-  }
-  .call {
-    font-size: 14px;
-    padding: 9px 11px;
-    gap: 6px;
-    border-radius: 10px;
   }
   .hero {
     gap: 40px;
@@ -1059,13 +1200,6 @@ details + .button {
   }
 }
 @media (max-width: 365px) {
-  .call {
-    font-size: 13px;
-    padding: 8px;
-  }
-  .call .icon {
-    display: none;
-  }
   .location {
     font-size: 12px;
   }
@@ -1129,8 +1263,7 @@ details + .button {
 .move-quote {
   margin-inline: auto;
 }
-.journey video,
-.move-mast {
+.journey video {
   display: none;
 }
 
@@ -1152,39 +1285,67 @@ details + .button {
   pointer-events: none;
 }
 
-.cinematic .move-mast {
+/* An ink impression on the final gold frame, in the space clear of
+   the handclasp. Follow the camera gate, including its vertical crop. */
+.trust-mark {
+  display: none;
   position: absolute;
-  inset: clamp(10px, 3dvh, 36px) clamp(12px, 3.5vw, 64px) auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  color: #063f34;
+  font-family: var(--display);
+  font-weight: 800;
+  left: 50%;
+  top: calc(38% + max(14vw, 14dvh));
+  width: min(16vw, 15dvh);
+  translate: -50% -50%;
+  rotate: -13deg;
+  mix-blend-mode: multiply;
 }
-.move-mast a {
-  pointer-events: auto;
+.handover .trust-mark {
+  display: block;
+  animation: impression 0.54s both;
 }
-.move-mast .brand {
-  background: var(--paper);
-  padding: 4px 12px 4px 5px;
-  border-radius: 12px;
-  text-align: left;
-  gap: 7px;
-  font-size: clamp(17px, 2.7vmin, 23px);
-  letter-spacing: -0.045em;
+@keyframes impression {
+  0% {
+    scale: 1.65;
+    opacity: 0;
+    rotate: -5deg;
+  }
+  33% {
+    scale: 0.96;
+    opacity: 1;
+    rotate: -14deg;
+  }
+  51% {
+    scale: 1.045;
+    rotate: -12deg;
+  }
+  74% {
+    scale: 0.99;
+  }
+  100% {
+    scale: 1;
+    rotate: -13deg;
+  }
 }
-.move-mast .logo {
-  width: clamp(38px, 6vmin, 52px);
+@media (max-aspect-ratio: 7/10) {
+  .trust-mark {
+    top: calc(38% + max(27vw, 13.5dvh));
+    width: 22vw;
+  }
 }
-.move-mast small {
-  font-size: 0.5em;
-  letter-spacing: 0.09em;
-  margin-top: 0.36em;
+@media (min-aspect-ratio: 13/10) {
+  .trust-mark {
+    left: 40.5%;
+    top: 64.5%;
+    width: min(13vw, 21dvh);
+  }
 }
-.move-mast .call {
-  font-size: clamp(14px, 2vmin, 17px);
-  min-height: 44px;
-  padding: 7px clamp(10px, 1.5vw, 21px);
-  gap: 7px;
-  border-radius: 12px;
+@media (min-aspect-ratio: 48/25) {
+  .trust-mark {
+    left: 39%;
+    top: 66%;
+    width: min(12vw, 22dvh);
+  }
 }
 .cinematic #move-title,
 .moving .move-still {
@@ -1265,38 +1426,50 @@ details + .button {
   }
 }
 
-.inline,
-.more {
+@media (min-aspect-ratio: 13/10) and (max-width: 1100px) {
+  .cinematic .move-quote {
+    padding: 9px 14px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .trust-mark {
+    left: 40.5%;
+    width: 11.5vw;
+  }
+}
+/* On a small phone held sideways the link needs its own line below the seal. */
+@media (min-aspect-ratio: 13/10) and (max-width: 805px) {
+  .journey.cinematic {
+    --landing: max(8svh, 15px);
+  }
+  .trust-mark {
+    left: 41%;
+    top: 63%;
+    width: 10.5vw;
+  }
+  .cinematic .move-quote {
+    font-size: 13px;
+    padding: 8px 11px;
+    gap: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .cinematic .move-quote {
+    padding-inline: 12px;
+    gap: 10px;
+  }
+  .top-link {
+    width: 40px;
+    height: 40px;
+    right: 9px;
+  }
+}
+.inline {
   font-weight: 750;
   color: var(--blue);
   text-decoration: underline;
   text-underline-offset: 0.25em;
   text-decoration-thickness: 1px;
-}
-.stars {
-  font-size: 24px;
-  display: block;
-  letter-spacing: 0.11em;
-  margin-bottom: 18px;
-  color: var(--blue);
-}
-figure .stars {
-  color: var(--ink);
-  font-size: 32px;
-}
-.more {
-  display: inline-block;
-  margin-top: 24px;
-  color: var(--ink);
-}
-.split p:has(.stars) {
-  padding: 20px 0;
-  border-top: 1px solid;
-  margin: 0;
-}
-.split p .stars {
-  margin-bottom: 6px;
-  font-size: 18px;
 }
 .choices,
 .guide-hero {
@@ -1497,39 +1670,11 @@ form .actions {
   max-width: 1000px;
   margin-top: 4vw;
 }
-footer .wrap > div {
-  min-width: 0;
-}
-footer a.brand {
-  display: flex;
-}
 footer a:focus-visible,
 .packing-list :focus-visible {
   outline-color: var(--gold);
 }
-.guide-links img,
-.guide-links i {
-  transition: transform 0.33s cubic-bezier(0.2, 0.8, 0.35, 1.15);
-}
-.guide-links a:is(:hover, :focus-visible) img {
-  transform: rotate(-5deg) scale(1.1);
-}
-.guide-links a:is(:hover, :focus-visible) i {
-  transform: translate(4px, -4px);
-}
 @supports (animation-timeline: view()) {
-  .guide-hero img,
-  .service-lead img {
-    animation: turn linear both;
-    animation-timeline: view();
-    animation-range: exit 0% exit 100%;
-  }
-  @keyframes turn {
-    to {
-      rotate: -9deg;
-      translate: 0 -9%;
-    }
-  }
   .proof strong,
   .guide-detail > div > div,
   .guide-links a {
@@ -1545,10 +1690,6 @@ footer a:focus-visible,
   }
 }
 @media (max-width: 1050px) {
-  footer .wrap {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
   .service-lead p {
     max-width: 36ch;
   }
@@ -1623,9 +1764,6 @@ footer a:focus-visible,
   }
   .guide-links b {
     margin-bottom: 6px;
-  }
-  footer .wrap {
-    display: flex;
   }
 }
 .arrow {
@@ -1720,5 +1858,529 @@ footer a:focus-visible,
   .prints {
     width: min(100%, 460px);
     margin: auto;
+  }
+}
+/* The same cargo, truck and colour palette as the journey. */
+.service-intro {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  align-items: center;
+  gap: 3%;
+  padding-block: clamp(50px, 6.8vw, 112px) clamp(60px, 7vw, 112px);
+  border-bottom: 2px solid;
+}
+.eyebrow {
+  font-size: clamp(14px, 1.15vw, 17px);
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.service-intro h1 {
+  font-size: clamp(52px, 6.6vw, 98px);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  margin: 22px 0;
+}
+.service-intro h1 em {
+  display: block;
+}
+.service-intro p:not(.eyebrow) {
+  font-size: clamp(17px, 1.43vw, 21px);
+  max-width: 39ch;
+  line-height: 1.48;
+  letter-spacing: -0.015em;
+}
+.service-intro .actions {
+  margin-top: 34px;
+}
+.jump,
+.directions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52em;
+  font-weight: 750;
+}
+.jump .icon {
+  rotate: 90deg;
+}
+.service-visual {
+  position: relative;
+  padding-top: 12%;
+}
+.service-visual img,
+.service-visual svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.service-visual svg {
+  position: absolute;
+  color: var(--blue);
+  top: -3%;
+}
+.service-visual img {
+  position: relative;
+  animation: pull-up 1s cubic-bezier(0.25, 0.75, 0.24, 1) both;
+}
+.route {
+  animation: trace-road 2.8s linear infinite;
+}
+.pin {
+  animation: drop-pin 0.68s 0.58s both;
+}
+@keyframes pull-up {
+  from {
+    translate: -12% 0;
+    opacity: 0;
+  }
+  73% {
+    translate: 1% 0;
+  }
+}
+@keyframes trace-road {
+  to {
+    stroke-dashoffset: -51;
+  }
+}
+@keyframes drop-pin {
+  from {
+    translate: 0 -28px;
+    opacity: 0;
+  }
+  55% {
+    translate: 0 3px;
+    opacity: 1;
+  }
+  77% {
+    translate: 0 -4px;
+  }
+}
+@media (max-width: 1050px) {
+  .service-intro .button {
+    padding: 14px 18px;
+    gap: 12px;
+  }
+  .service-intro .actions {
+    font-size: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .service-intro {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 32px;
+    padding: 20px 0 52px;
+    text-align: center;
+  }
+  .service-intro h1 {
+    font-size: min(10.4vw, 70px);
+    max-width: 14ch;
+    text-wrap: balance;
+    margin: 15px auto 20px;
+  }
+  .service-intro .eyebrow,
+  .service-intro .actions {
+    justify-content: center;
+  }
+  .service-intro p {
+    margin: auto;
+  }
+  .service-visual {
+    width: min(78%, 365px);
+    padding-top: min(10%, 45px);
+  }
+}
+@media (max-width: 410px) {
+  .service-intro .actions {
+    font-size: 14px;
+    gap: 18px;
+  }
+  .service-intro .button {
+    padding: 12px;
+    gap: 8px;
+  }
+}
+/* Keep the tallest quote in flow so reading never shifts the page. */
+#reviews {
+  margin-top: clamp(56px, 8vw, 130px);
+  background: #ffbf39;
+}
+.review-layout {
+  display: grid;
+  grid-template-columns: 34% 60%;
+  gap: 6%;
+  align-items: center;
+  padding-block: clamp(68px, 7.8vw, 134px);
+}
+.review-invite h2 {
+  font-size: clamp(60px, 6.2vw, 98px);
+  max-width: 8ch;
+  margin: 16px 0 36px;
+}
+.review-invite .eyebrow:before {
+  content: "";
+  display: block;
+  height: 3px;
+  width: 38px;
+  background: var(--ink);
+}
+.quotes {
+  display: grid;
+  gap: 30px;
+}
+.quotes.rotating {
+  gap: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+.rotating figure {
+  grid-area: 1/1;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.19s,
+    visibility 0.19s;
+  align-self: center;
+}
+.rotating figure.current {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.38s 0.17s;
+  animation: quote-in 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.quotes.previous {
+  --entry: -30px;
+}
+@keyframes quote-in {
+  from {
+    translate: var(--entry, 30px) 0;
+  }
+}
+.stars {
+  font-size: clamp(23px, 2vw, 30px);
+  letter-spacing: 0.12em;
+  color: #113996;
+}
+blockquote {
+  font-size: clamp(29px, 3vw, 47px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.039em;
+  margin: 16px 0 25px;
+  text-wrap: pretty;
+}
+figcaption {
+  font-size: 16px;
+  font-weight: 700;
+}
+.review-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 30px;
+}
+.review-controls button,
+.dismiss {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.6px solid var(--ink);
+  background: none;
+  color: var(--ink);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.review-controls button:is(:hover, :focus-visible),
+.dismiss:is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: white;
+}
+[data-prev] svg {
+  rotate: 180deg;
+}
+.review-count {
+  font-weight: 700;
+  font-size: 16px;
+  padding-left: 9px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 780px) {
+  .review-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-block: 54px;
+  }
+  .review-invite {
+    display: contents;
+  }
+  .review-invite h2 {
+    max-width: none;
+    margin: 0;
+    font-size: clamp(42px, 10.5vw, 68px);
+  }
+  .review-invite .button {
+    grid-row: 4;
+    padding: 13px 22px;
+    font-size: 16px;
+  }
+  .testimonials {
+    grid-row: 3;
+  }
+  blockquote {
+    font-size: clamp(25px, 6vw, 34px);
+  }
+  .rotating figure {
+    align-self: start;
+  }
+}
+#review-dialog {
+  width: min(94vw, 520px);
+  padding: clamp(22px, 4vw, 36px);
+  max-height: 92dvh;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid;
+  border-radius: 22px;
+  box-shadow: 6px 6px var(--ink);
+  font-size: 16px;
+  overscroll-behavior: contain;
+}
+#review-dialog[open] {
+  animation: unfold 0.25s ease-out;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+#review-dialog::backdrop {
+  background: #08142ab5;
+}
+body:has(#review-dialog[open]) {
+  overflow: hidden;
+}
+#review-dialog h2 {
+  font-size: clamp(32px, 7vw, 46px);
+  padding-right: 36px;
+  margin: 6px 0 16px;
+}
+#privacy {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.dismiss {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  border: 0;
+  font: 500 32px DM;
+}
+#feedback {
+  margin: 20px 0 6px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#feedback :is(select, input, textarea) {
+  padding: 10px;
+  border-width: 1px;
+}
+#feedback textarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+#feedback :is(fieldset, legend) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  font-weight: 700;
+}
+.rating {
+  display: flex;
+}
+.rating label {
+  position: relative;
+  cursor: pointer;
+  line-height: 1.1;
+  font-size: 38px;
+  width: 44px;
+}
+.rating input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.rating span {
+  color: #fff;
+  -webkit-text-stroke: 1.6px #172134;
+}
+.rating label:has(:checked) span,
+.rating label:has(~ label :checked) span {
+  color: var(--gold);
+}
+.rating input:focus-visible + span {
+  outline: 3px solid var(--blue);
+}
+@media (hover: hover) {
+  .rating:has(label:hover) label span {
+    color: white;
+  }
+  .rating:has(label:hover) label:is(:hover, :has(~ label:hover)) span {
+    color: var(--gold);
+  }
+}
+#feedback .button {
+  width: 100%;
+  margin-top: 6px;
+  padding: 14px;
+}
+#feedback .button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.review-status:not(:empty) {
+  margin-top: 18px;
+  font-weight: 700;
+  color: #0e378d;
+}
+/* A line drawing of the barrage across the Krishna River. */
+.site-footer {
+  --night: #0b1b36;
+  background: var(--night);
+  color: var(--paper);
+  padding: clamp(58px, 6vw, 98px) 0 28px;
+  font-size: 16px;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 0.78fr 1.06fr;
+  gap: 3.5vw;
+}
+.footer-grid > div {
+  min-width: 0;
+}
+.site-footer h3 {
+  font:
+    750 17px/1.4 DM,
+    sans-serif;
+  letter-spacing: 0;
+  margin: 8px 0 22px;
+  color: var(--gold);
+}
+.site-footer a:not(.brand) {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+  transition: color 0.24s;
+}
+.site-footer a:not(.brand):is(:hover, :focus-visible) {
+  color: var(--gold);
+}
+.site-footer .brand {
+  font-size: 25px;
+  letter-spacing: -0.045em;
+}
+.site-footer small {
+  font-size: 0.5em;
+}
+.site-footer .logo {
+  width: 57px;
+}
+.footer-base address {
+  font-style: normal;
+  line-height: 1.6;
+  max-width: 30ch;
+  color: #cbd6eb;
+  margin: 20px 0 10px;
+}
+.footer-direct a[href^="tel"] {
+  font: 800 clamp(24px, 2vw, 31px)/1.15 var(--display);
+  letter-spacing: -0.035em;
+}
+.footer-direct a[href^="mailto"] {
+  font-size: clamp(14px, 1.16vw, 16px);
+  color: #cbd6eb;
+  margin: 6px 0;
+}
+.site-footer .directions {
+  margin-top: 10px;
+  color: var(--gold);
+}
+.footer-base .icon,
+.colophon .icon {
+  rotate: -45deg;
+}
+.riverfront {
+  margin: clamp(28px, 3.5vw, 58px) 0 24px;
+  overflow: hidden;
+}
+.riverfront img {
+  height: auto;
+  width: 100%;
+  display: block;
+}
+.colophon {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 52px 0 0;
+  border-top: 1px solid #ffffff38;
+  color: #cbd6eb;
+  font-size: 14px;
+}
+.colophon a {
+  gap: 8px;
+}
+@media (max-width: 1100px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+  }
+  .footer-direct {
+    grid-area: 1/2;
+  }
+}
+@media (max-width: 650px) {
+  .site-footer {
+    font-size: 15px;
+    padding-bottom: 18px;
+  }
+  .footer-grid {
+    gap: 24px 14px;
+    grid-template-columns: 1.12fr 1fr;
+  }
+  .footer-base,
+  .footer-direct {
+    grid-column: 1/-1;
+  }
+  .footer-direct {
+    grid-row: 3;
+  }
+  .site-footer h3 {
+    margin-bottom: 10px;
+  }
+  .footer-base address {
+    max-width: 34ch;
+  }
+  .riverfront img {
+    width: 155%;
+    margin-left: -26%;
+  }
+  .colophon {
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
   }
 }

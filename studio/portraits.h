@@ -2,6 +2,25 @@
 #include "story.h"
 // Square studio compositions for the move guides and contact pages.
 void portrait(int id) {
+  if (id == 504) {
+    // Services masthead. The same labelled cartons and truck as the film,
+    // assembled on a gold plinth with a transparent surround.
+    cam = view({.1, 1.64, 0}, {8, 5.92, 12.46}, 10.82, 0);
+    cyl({.08, -.135, 0}, 4.99, .27, gold, 192);
+    truck(1, 0);
+    plant({-3.47, 0, .39}, 1.63);
+    {
+      Group stack(tr({-1.81, 0, 1.96}) * Y(.26));
+      pack(0, {2.18, 1.18, 1.29}, 1, 1, 1, 1);
+      Group parcel(tr({-.15, 1.18, .14}) * Y(-.47));
+      pack(4, {1.29, .78, .85}, 1, 1, 1, 1);
+    }
+    {
+      Group cartons(tr({.02, 0, 2.61}) * Y(-.13));
+      pack(8, {1.04, .91, 1.08}, 1, 1, 1, 1);
+    }
+    return;
+  }
   cam = view({0, .83, 0}, {2.54, 3.94, 7.16}, 4.3, .047);
   box({0, -.11, 0}, {100, .22, 100},
       id == 501   ? 0x99d1e0

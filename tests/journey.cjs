@@ -61,14 +61,14 @@ async function checkRibbon(browser, width, height) {
   await page.keyboard.press("Tab");
   assert(
     await page
-      .locator(".move-mast .brand")
+      .locator(".move-quote")
       .evaluate((el) => el === document.activeElement),
   );
   await page.close();
 }
 
-async function checkMast(scene) {
-  const mast = scene.locator(".move-mast");
+async function checkMast(page) {
+  const mast = page.locator(".site-header");
   const phone = mast.getByRole("link", { name: "Call now" });
   assert.equal(await phone.getAttribute("href"), "tel:+919966416323");
   assert.match(await mast.locator(".brand").innerText(), /Sri Vinayaka/);
@@ -154,7 +154,7 @@ async function check(browser, width, height, cut) {
   await page.locator(".journey.moving").waitFor();
   assert.deepEqual([...videos], [`move-${cut}.mp4`]);
   assert(await film.evaluate(cover), "film does not fill screen");
-  await checkMast(scene);
+  await checkMast(page);
   const travel = await scene.evaluate(
     (s) =>
       (s.querySelector(".move-quote").offsetTop -
@@ -272,7 +272,25 @@ async function check(browser, width, height, cut) {
     Math.abs((await film.boundingBox()).y) < 1,
     "handover shifted off screen",
   );
-  await checkMast(scene);
+  await checkMast(page);
+  const seal = scene.locator(".trust-mark");
+  await seal.waitFor({ state: "visible" });
+  await seal.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished)),
+  );
+  const ink = await seal.boundingBox(),
+    action = await quote.boundingBox();
+  assert(
+    ink.x > 0 &&
+      ink.y > 0 &&
+      ink.x + ink.width < width &&
+      ink.y + ink.height < height,
+  );
+  assert(
+    ink.x + ink.width * 0.085 > action.x + action.width ||
+      ink.y + ink.height < action.y,
+    "stamp covers quote",
+  );
   await quote.click();
   await page.locator("form#estimate").waitFor();
   assert.deepEqual(errors, []);

@@ -42,9 +42,16 @@
       film.currentTime = target;
   }
 
+  // Stamp only after we actually reach the handshake. The scroll target
+  // can be seconds ahead of the decoder when someone swipes quickly.
+  function handover() {
+    story.classList.toggle("handover", position() >= film.duration / 2 - 0.23);
+  }
+
   function follow() {
     tick = 0;
     if (!loaded || film.seeking || document.hidden) return;
+    handover();
     if (blocked) return scrub();
 
     const remaining = (backwards ? -1 : 1) * (target - position());
@@ -119,7 +126,7 @@
     loaded = false;
     backwards = false;
     target = 0;
-    story.classList.remove("moving");
+    story.classList.remove("moving", "handover");
   }
 
   async function load(path, retry = false) {
@@ -192,6 +199,7 @@
     pending = false;
     if (document.hidden) return pause();
     if (!loaded || film.seeking) return;
+    handover();
     const { top, bottom } = story.getBoundingClientRect();
     const next = destination(top);
     if (top >= innerHeight || bottom < 0) {

@@ -28,7 +28,11 @@
         "itemOffered": {
           "@type": "Service",
           "name": "Packing",
-          "url": "https://srivinayakapackers.in/services.html#packing"
+          "url": "https://srivinayakapackers.in/services.html#packing",
+          "@id": "https://srivinayakapackers.in/services.html#packing",
+          "provider": {
+            "@id": "https://srivinayakapackers.in/#business"
+          }
         }
       },
       {
@@ -36,7 +40,11 @@
         "itemOffered": {
           "@type": "Service",
           "name": "Loading",
-          "url": "https://srivinayakapackers.in/services.html#loading"
+          "url": "https://srivinayakapackers.in/services.html#loading",
+          "@id": "https://srivinayakapackers.in/services.html#loading",
+          "provider": {
+            "@id": "https://srivinayakapackers.in/#business"
+          }
         }
       },
       {
@@ -44,7 +52,11 @@
         "itemOffered": {
           "@type": "Service",
           "name": "Transport",
-          "url": "https://srivinayakapackers.in/services.html#transport"
+          "url": "https://srivinayakapackers.in/services.html#transport",
+          "@id": "https://srivinayakapackers.in/services.html#transport",
+          "provider": {
+            "@id": "https://srivinayakapackers.in/#business"
+          }
         }
       },
       {
@@ -52,7 +64,11 @@
         "itemOffered": {
           "@type": "Service",
           "name": "Unloading",
-          "url": "https://srivinayakapackers.in/services.html#unloading"
+          "url": "https://srivinayakapackers.in/services.html#unloading",
+          "@id": "https://srivinayakapackers.in/services.html#unloading",
+          "provider": {
+            "@id": "https://srivinayakapackers.in/#business"
+          }
         }
       },
       {
@@ -60,7 +76,11 @@
         "itemOffered": {
           "@type": "Service",
           "name": "Unpacking",
-          "url": "https://srivinayakapackers.in/services.html#unpacking"
+          "url": "https://srivinayakapackers.in/services.html#unpacking",
+          "@id": "https://srivinayakapackers.in/services.html#unpacking",
+          "provider": {
+            "@id": "https://srivinayakapackers.in/#business"
+          }
         }
       },
       {
@@ -68,7 +88,11 @@
         "itemOffered": {
           "@type": "Service",
           "name": "House shifting",
-          "url": "https://srivinayakapackers.in/house-shifting-vijayawada.html"
+          "url": "https://srivinayakapackers.in/house-shifting-vijayawada.html",
+          "@id": "https://srivinayakapackers.in/house-shifting-vijayawada.html#service",
+          "provider": {
+            "@id": "https://srivinayakapackers.in/#business"
+          }
         }
       },
       {
@@ -76,7 +100,11 @@
         "itemOffered": {
           "@type": "Service",
           "name": "Office relocation",
-          "url": "https://srivinayakapackers.in/office-relocation-vijayawada.html"
+          "url": "https://srivinayakapackers.in/office-relocation-vijayawada.html",
+          "@id": "https://srivinayakapackers.in/office-relocation-vijayawada.html#service",
+          "provider": {
+            "@id": "https://srivinayakapackers.in/#business"
+          }
         }
       },
       {
@@ -84,10 +112,16 @@
         "itemOffered": {
           "@type": "Service",
           "name": "Intercity transport",
-          "url": "https://srivinayakapackers.in/intercity-movers-vijayawada.html"
+          "url": "https://srivinayakapackers.in/intercity-movers-vijayawada.html",
+          "@id": "https://srivinayakapackers.in/intercity-movers-vijayawada.html#service",
+          "provider": {
+            "@id": "https://srivinayakapackers.in/#business"
+          }
         }
       }
-    ]
+    ],
+    "@id": "https://srivinayakapackers.in/services.html#services",
+    "url": "https://srivinayakapackers.in/services.html"
   },
   "logo": "https://srivinayakapackers.in/assets/img/vinayaka.png",
   "hasMap": "https://www.google.com/maps/search/?api=1&query=FPH2%2BJ24%2C+Poranki%2C+Vijayawada"

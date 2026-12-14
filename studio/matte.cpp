@@ -28,6 +28,7 @@ int main() {
       h.hit.geomID = RTC_INVALID_GEOMETRY_ID;
       rtcIntersect1(scene, &h);
       alpha[i] = h.hit.geomID == RTC_INVALID_GEOMETRY_ID ? 0
+                 : colors[h.hit.primID].pass == LIST      ? 192
                  : colors[h.hit.primID].col == 0xffeccb  ? 64
                                                          : 255;
     }

@@ -75,7 +75,8 @@ function framing(id) {
   const pack = pulse(id, 41, 56, 81, 98),
     drive = pulse(id, 178, 201, 252, 277);
   const bridge = pulse(id, 200, 222, 231, 251);
-  const verify = pulse(id, 89, 103, 123, 137) + pulse(id, 359, 370, 392, 405);
+  const check = pulse(id, 89, 103, 123, 137);
+  const sign = pulse(id, 359, 372, 391, 405);
   const load = pulse(id, 120, 143, 162, 185);
   const unpack = wide
     ? pulse(id, 328, 346, 356, 372)
@@ -92,48 +93,60 @@ function framing(id) {
   }
   move(
     1 - enter,
-    layout(0.62, 1.04, 1.42, 0.57),
-    wide ? 0.789 : 0.5,
+    layout(0.492, 0.86, 1.07, 0.465),
+    wide ? 0.706 : 0.5,
     layout(0.55, 0.709, 0.675),
   );
   move(close, layout(1.21, 1.54, 2.17, 1.05), 0.5, 0.52);
   move(
     pack,
-    layout(1, 1.038, 1.54, 0.85),
+    layout(0.899, 0.97, 1.245, 0.772),
     0.5,
     layout(0.684, 0.66, 0.618, 0.697),
   );
   move(
     load,
-    layout(0.915, 1.03, 1.095, 0.863),
+    layout(0.822, 0.846, 0.954, 0.786),
     wide ? 0.562 : 0.5,
-    layout(0.654, 0.488, 0.492, 0.695),
+    layout(0.694, 0.466, 0.468, 0.7),
   );
-  move(verify, layout(1, 1.38, 2.08, 0.736), 0.5, 0.501);
+  move(
+    check,
+    layout(0.805, 0.835, 1.59, 0.594),
+    0.5,
+    layout(0.535, 0.5, 0.535),
+  );
+  move(
+    sign,
+    layout(0.8, 1.043, 1.8, 0.575),
+    wide ? 0.681 : 0.5,
+    layout(0.534, 0.571, 0.554),
+  );
   move(
     drive,
-    layout(1.15, 1.14, 1.25, 0.916) + layout(0.18, 0.34, 0.54, 0.148) * bridge,
+    layout(1.038, 1.028, 1.033, 0.879) +
+      layout(0.17, 0.303, 0.46, 0.146) * bridge,
     0.5,
-    0.56 - 0.067 * bridge,
+    layout(0.626, 0.59, 0.558, 0.633) - 0.093 * bridge,
   );
   move(
     pulse(id, 257, 284, 298, 316),
-    layout(0.944, 1.015, 1.28, 0.767),
+    layout(0.824, 0.881, 1.015, 0.723),
     0.5,
     layout(0.671, 0.65, 0.616, 0.711),
   );
   move(
     unpack,
-    layout(0.662, 0.952, 1.375, 0.607),
-    wide ? 0.234 : 0.5,
+    layout(0.547, 0.841, 1.094, 0.526),
+    wide ? 0.28 : 0.5,
     layout(0.556, 0.382, 0.445),
   );
-  move(shake, layout(1.083, 1.26, 1.64, 0.82), 0.5, 0.537);
+  move(shake, layout(0.965, 1.08, 1.427, 0.8), 0.5, 0.537);
   move(
     finish,
-    layout(0.765, 0.94, 1.604, 0.725),
-    layout(0.683, 0.5, 0.5, 0.741),
-    layout(0.561, 0.646, 0.622, 0.568),
+    layout(0.704, 0.88, 1.36, 0.652),
+    layout(0.695, 0.5, 0.5, 0.712),
+    layout(0.558, 0.64, 0.618, 0.56),
   );
   return { w: width * scale, x: cx * width, y: cy * height };
 }
@@ -157,6 +170,9 @@ function photograph(id, name, { w, x, y }) {
   const map = readFileSync("/tmp/studio-mattes/" + name + ".pgm").subarray(
     -1536 * 1536,
   );
+  // The inventory and signature each have their own holdout. As the
+  // clipboard arrives, clear the room behind it to make space for type.
+  const manifest = pulse(id, 91, 102, 123, 134) + pulse(id, 362, 371, 391, 401);
   const end = ease(405, 422, id);
   const people =
     end > 0
@@ -174,11 +190,12 @@ function photograph(id, name, { w, x, y }) {
       const u = (col + 0.5 - x) * px;
       const tag = map[line + Math.floor(768 + u)];
       let opacity = 1;
-      if (tag !== 255) {
+      if (tag !== 255 && tag !== 192) {
         // Retain only contact shadows from the cream plane.
         const shade = clamp((250 - rgba[k]) * 0.017);
         opacity = tag === 64 ? shade : 0;
       }
+      if (tag !== 192) opacity *= 1 - manifest;
       if (people) {
         const actor =
           Math.abs(u) < 512 && Math.abs(v) < 512
@@ -281,8 +298,8 @@ function lettering(id) {
     const top =
       layout(0.226, 0.204, 0.248, 0.203) + 0.5 * (1 - emerge) + 0.45 * out;
     const lines = portrait
-      ? ["We wrap", "fragile items", "one by one."]
-      : ["We wrap fragile items", "one by one."];
+      ? ["Each item is", "packed with", "care and love."]
+      : ["Each item is packed", "with care and love."];
     ctx.save();
     ctx.beginPath();
     ctx.rect(
@@ -310,19 +327,19 @@ function lettering(id) {
       ? layout(0.118, 0, 0, 0.111) - 0.54 * (1 - arrival) - 0.55 * exit
       : 0.5;
     const y =
-      layout(0.252, 0.69, 0.672, 0.218) +
+      layout(0.22, 0.675, 0.657, 0.192) +
       (wide ? 0.032 : 0.41) * (1 - arrival + exit);
     const lines = wide
-      ? ["We check", "every item", "before loading."]
-      : ["We check every", "item before loading."];
+      ? ["Loaded by", "professionals", "with the", "utmost care."]
+      : ["Loaded by professionals", "with the utmost care."];
     headline(
       lines,
       x,
       y,
-      layout(0.337, 0.64, 0.795, 0.314),
+      layout(0.31, 0.645, 0.801, 0.261),
       0.113,
       align,
-      wide ? [ink, blue, ink] : ink,
+      wide ? [ink, blue, ink, ink] : [ink, blue],
     );
   }
   if (id >= 265 && id <= 317) {
@@ -333,10 +350,10 @@ function lettering(id) {
     ctx.rect(0, 0, width, height * layout(0.441, 0.415, 0.443, 0.438));
     ctx.clip();
     headline(
-      ["We deliver locally", "and across India."],
+      ["Delivered", "across India."],
       0.5,
       top,
-      layout(0.481, 0.616, 0.777, 0.414),
+      layout(0.374, 0.456, 0.67, 0.307),
       0.114,
       "center",
       [ink, blue],
@@ -349,10 +366,10 @@ function lettering(id) {
       ? pulse(id, 329, 345, 357, 373)
       : pulse(id, 310, 333, 350, 369);
     const y = layout(0.368, 0.691, 0.695) + (wide ? 0.056 : 0.382) * (1 - lift);
-    const x = wide ? layout(0.551, 0, 0, 0.548) + 0.521 * (1 - lift) : 0.5;
+    const x = wide ? layout(0.556, 0, 0, 0.554) + 0.521 * (1 - lift) : 0.5;
     const lines = wide
-      ? ["We unpack so", "you can settle", "in sooner."]
-      : ["We unpack so you", "can settle in sooner."];
+      ? ["Unpacked and", "placed right", "where it belongs."]
+      : ["Unpacked and placed", "right where it belongs."];
     headline(
       lines,
       x,
@@ -364,6 +381,85 @@ function lettering(id) {
     );
   }
 }
+// Write each check on the same timeline as the pencil marks on the list.
+function processWords(id) {
+  const exit = ease(122, 133, id);
+  ["Listed", "Checked", "Verified", "Sealed"].forEach((word, index) => {
+    const start = 96 + index * 3;
+    const reveal = ease(start, start + 7, id) * (1 - exit);
+    if (reveal <= 0) return;
+    const column = wide ? Math.floor(index / 2) : index % 2;
+    const row = wide ? index % 2 : Math.floor(index / 2);
+    const size = layout(0.037, 0.046, 0.066, 0.039);
+    const x =
+      (column
+        ? layout(0.705, 0.543, 0.538, 0.678)
+        : layout(0.121, 0.192, 0.129, 0.129)) * width;
+    const y =
+      (wide
+        ? 0.429 + row * 0.132
+        : (portrait ? 0.231 : 0.21) + row * (portrait ? 0.568 : 0.55)) * height;
+    const em = size * width;
+    ctx.save();
+    ctx.globalAlpha = reveal;
+    ctx.translate(x, y + (1 - reveal) * em * 0.4);
+    ctx.strokeStyle = "#008349";
+    ctx.lineWidth = 0.114 * em;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0.39 * em);
+    const inked = ease(start + 2, start + 9, id);
+    ctx.lineTo(
+      0.19 * em * clamp(inked * 3),
+      (0.39 + 0.19 * clamp(inked * 3)) * em,
+    );
+    if (inked > 1 / 3) {
+      const t = (inked - 1 / 3) * 1.5;
+      ctx.lineTo((0.19 + 0.45 * t) * em, (0.58 - 0.515 * t) * em);
+    }
+    ctx.stroke();
+    headline([word], size * 0.92, 0, size * 4.15, size, "left", ink);
+    ctx.restore();
+  });
+}
+function foreground(id) {
+  if (id >= 96 && id < 133) processWords(id);
+  const sign = pulse(id, 364, 375, 391, 400);
+  if (sign) {
+    ctx.save();
+    ctx.globalAlpha = sign;
+    const x = wide ? 0.129 - 0.085 * (1 - sign) : 0.5;
+    const y = wide ? 0.391 : layout(0, 0.194, 0.223) - 0.048 * (1 - sign);
+    headline(
+      wide ? ["Verified", "by you."] : ["Verified by you."],
+      x,
+      y,
+      layout(0.296, 0.56, 0.76, 0.253),
+      0.115,
+      wide ? "left" : "center",
+      wide ? [ink, blue] : blue,
+    );
+    ctx.restore();
+  }
+  const drive = pulse(id, 185, 195, 204, 214);
+  if (drive) {
+    ctx.save();
+    ctx.globalAlpha = drive;
+    const y = layout(0.17, 0.204, 0.227, 0.161) - 0.075 * (1 - drive);
+    headline(
+      wide ? ["Safe driving, all the way."] : ["Safe driving,", "all the way."],
+      0.5,
+      y,
+      layout(0.474, 0.56, 0.686, 0.406),
+      0.102,
+      "center",
+      ink,
+    );
+    ctx.restore();
+  }
+}
+
 function payoff(end) {
   // One travelling field of gold carries the words into the final shot.
   // The people stay in front and there is no secondary entrance or fade.
@@ -408,6 +504,7 @@ function draw(id) {
   if (id >= 405) payoff(ease(405, 422, id));
   lettering(id);
   ctx.drawImage(scene, 0, 0);
+  foreground(id);
   if (process.argv.length > 3)
     writeFileSync(
       output + "/" + name + ".jpg",
