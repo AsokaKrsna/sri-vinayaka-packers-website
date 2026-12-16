@@ -48,9 +48,7 @@
     />
     <link rel="stylesheet" href="../assets/css/main.css?v=14" />
     <link rel="preload" href="../assets/js/main.js?v=16" as="script" />
-    <link rel="stylesheet" href="assets/css/story.css?v=0fbbe0f0" />
-    <script defer src="assets/js/gsap.min.js?v=a54d1eac"></script>
-    <script defer src="assets/js/story.js?v=f1dda383"></script>
+    <link rel="stylesheet" href="assets/css/story.css?v=5bc0da80" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -294,6 +292,8 @@
       src="../assets/js/main.js?v=16"
       data-reviews="../assets/js/reviews.js?v=4"
     ></script>
+    <script defer src="assets/js/gsap.min.js?v=a54d1eac"></script>
+    <script defer src="assets/js/story.js?v=79f5a005"></script>
   </head>
   <body id="top">
     <a class="skip" href="#main">Skip to content</a>
@@ -503,6 +503,37 @@
           />
         </div>
       </section>
+      <div class="welcome" hidden aria-hidden="true">
+  <div class="welcome-art">
+    <div class="welcome-orbit"></div>
+    <img width="200" height="200" alt="" />
+    <span></span>
+  </div>
+  <strong>Sri Vinayaka</strong>
+  <small>Packers &amp; Movers</small>
+</div>
+<script>
+  // The introduction has no network dependency and never locks scrolling.
+  (() => {
+    const intro = document.currentScript.previousElementSibling;
+    if (
+      location.hash ||
+      scrollY ||
+      performance.getEntriesByType("navigation")[0]?.type === "back_forward"
+    )
+      return intro.remove();
+    intro.querySelector("img").src = document.querySelector("img.box").src;
+    intro.hidden = false;
+    const events = ["scroll", "wheel", "pointerdown", "keydown", "pagehide"];
+    const timer = setTimeout(close, 2000);
+    function close() {
+      clearTimeout(timer);
+      events.forEach((type) => removeEventListener(type, close));
+      intro.remove();
+    }
+    events.forEach((type) => addEventListener(type, close, { passive: true }));
+  })();
+</script>
       <div class="ribbon-slot">
         <div class="ribbon">
           <div>
@@ -517,39 +548,34 @@
       <section id="services" class="svg-journey" aria-label="How we pack and deliver">
         <script>document.currentScript.parentElement.classList.add("live")</script>
         <div class="stage">
-          <div class="story-sky"></div>
-          <svg class="land" viewBox="-520 -285 1040 570" aria-hidden="true"></svg>
-          <div class="story-copy">
-            <div><h2>Your goods are in <em>good hands.</em></h2><p>Our Vijayawada team has helped over 3,000 customers settle in.</p></div>
-            <div><h2>We pack with <em>care.</em></h2><p>We cushion fragile items, wrap furniture and seal each box.</p></div>
-            <div><h2>Every box <em>accounted for.</em></h2><p>We number each box and check it against your list.</p></div>
-            <div><h2>We do the <em>heavy lifting.</em></h2><p>Our crew loads your belongings and secures them for the road.</p></div>
-            <div><h2>Across town <em>or across India.</em></h2><p>From Vijayawada to your new address, we handle the journey.</p></div>
-            <div><h2>Right to <em>your door.</em></h2><p>We unload each box and take it to the right room.</p></div>
-            <div><h2>Everything <em>in its place.</em></h2><p>You tell us where things go. We unpack and set up each room.</p></div>
-            <div><h2>One last check, <em>together.</em></h2><p>We go through your list with you before you sign.</p></div>
-            <div><h2>More time <em>for you.</em></h2><p>Less to worry about.</p></div>
+          <div class="dawn"></div>
+          <div class="twilight"></div>
+          <div class="golden"></div>
+          <div class="frame" aria-hidden="true">
+            <svg class="land" viewBox="-520 -320 1040 640" stroke-linejoin="round" stroke-linecap="round"></svg>
           </div>
-        <a class="button story-quote" href="get-a-quote.html"
-          >Request a quote
-          <svg
-            class="icon"
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M3 12h17m-7-7 7 7-7 7" /></svg
-        ></a>
+          <div class="story-copy">
+            <div><h2>Your goods are in <em>good hands.</em></h2><p>For over 18 years, our Vijayawada team has helped families and businesses settle in.</p></div>
+            <div><h2>Packed <em>with care.</em></h2><p>We cushion the fragile pieces, wrap your furniture and seal each box.</p></div>
+            <div><h2>Every box <em>accounted for.</em></h2><p>We number each box and check it against your packing list.</p></div>
+            <div class="wide-copy"><h2>We do the <em>heavy lifting.</em></h2><p>Our crew loads each item and secures it for the road.</p></div>
+            <div class="wide-copy"><h2>Across town <em>or across India.</em></h2><p>From Vijayawada to your new address, we take care of the journey.</p></div>
+            <div class="wide-copy"><h2>Right to <em>your door.</em></h2><p>We unload your belongings and carry each box to the right room.</p></div>
+            <div><h2>Already feels <em>like home.</em></h2><p>You tell us where things go. We unpack and put everything in place.</p></div>
+            <div><h2>One last check, <em>together.</em></h2><p>Before you sign, we go through the list with you to make sure everything has arrived.</p></div>
+            <div class="wide-copy"><h2>More time <em>for you.</em></h2><p>Less to worry about.</p></div>
+          </div>
+          <a class="button story-quote" href="get-a-quote.html">Request a quote
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12h17m-7-7 7 7-7 7"/>
+            </svg>
+          </a>
         </div>
       </section>
       <script>
         document.addEventListener("DOMContentLoaded", () => {
           const story = document.querySelector(".svg-journey");
-          if (!story.classList.contains("drawn")) story.classList.remove("live");
+          if (!story.matches(".building, .drawn")) story.classList.remove("live");
         });
       </script>
       <div class="proof wrap" id="after-move">

@@ -57,14 +57,23 @@ async function upgradeMascot(box) {
 // would start them all at once. Honour the browser's data saving setting.
 function warmServiceImages() {
   const choices = document.querySelector("#after-move + .choices");
-  if (!choices || !window.IntersectionObserver || navigator.connection?.saveData)
+  if (
+    !choices ||
+    !window.IntersectionObserver ||
+    navigator.connection?.saveData
+  )
     return;
-  const upcoming = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    upcoming.disconnect();
-    for (const image of document.querySelectorAll(".choices img, .prints img"))
-      image.loading = "eager";
-  }, { rootMargin: "0px 0px " + innerHeight * 8 + "px 0px" });
+  const upcoming = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      upcoming.disconnect();
+      for (const image of document.querySelectorAll(
+        ".choices img, .prints img",
+      ))
+        image.loading = "eager";
+    },
+    { rootMargin: "0px 0px " + innerHeight * 8 + "px 0px" },
+  );
   upcoming.observe(choices);
 }
 
@@ -202,8 +211,10 @@ function setupScrollEffects() {
     }
     addEventListener("resize", measure);
     return () => {
-      const progress = Math.max(0, Math.min(1,
-        (innerHeight + scrollY - y) / (innerHeight + height)));
+      const progress = Math.max(
+        0,
+        Math.min(1, (innerHeight + scrollY - y) / (innerHeight + height)),
+      );
       const offset = Math.round(width * progress);
       if (previous === offset || ribbon.querySelector(":focus-visible")) return;
       ribbon.scrollLeft = offset;

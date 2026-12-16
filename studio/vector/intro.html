@@ -1,0 +1,31 @@
+<div class="welcome" hidden aria-hidden="true">
+  <div class="welcome-art">
+    <div class="welcome-orbit"></div>
+    <img width="200" height="200" alt="" />
+    <span></span>
+  </div>
+  <strong>Sri Vinayaka</strong>
+  <small>Packers &amp; Movers</small>
+</div>
+<script>
+  // The introduction has no network dependency and never locks scrolling.
+  (() => {
+    const intro = document.currentScript.previousElementSibling;
+    if (
+      location.hash ||
+      scrollY ||
+      performance.getEntriesByType("navigation")[0]?.type === "back_forward"
+    )
+      return intro.remove();
+    intro.querySelector("img").src = document.querySelector("img.box").src;
+    intro.hidden = false;
+    const events = ["scroll", "wheel", "pointerdown", "keydown", "pagehide"];
+    const timer = setTimeout(close, 2000);
+    function close() {
+      clearTimeout(timer);
+      events.forEach((type) => removeEventListener(type, close));
+      intro.remove();
+    }
+    events.forEach((type) => addEventListener(type, close, { passive: true }));
+  })();
+</script>
