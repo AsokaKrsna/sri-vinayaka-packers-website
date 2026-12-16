@@ -2,6 +2,102 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const base = new URL(process.argv[2] || "http://127.0.0.1:3000/dev/");
+
+// Reproduce a visitor scrolling before a slow script finishes, then use real
+// wheel events rather than directly setting the GSAP playhead.
+async function checkContinuity(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 1366, height: 640 },
+  });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let release;
+  const library = new Promise((resume) => (release = resume));
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/gsap.min.js")) await library;
+    return url.origin === base.origin ? route.continue() : route.abort();
+  });
+  await page.goto(base.href, { waitUntil: "commit" });
+  const story = page.locator(".svg-journey");
+  await story.waitFor();
+  await story.evaluate((node) => node.scrollIntoView());
+  const first = story.locator("h2").first();
+  const before = await first.boundingBox();
+  await page.mouse.wheel(0, 400);
+  await page.waitForFunction(
+    (y) =>
+      document.querySelector(".story-copy h2").getBoundingClientRect().top <
+      y - 200,
+    before.y,
+    { timeout: 2500 },
+  );
+  release();
+  await page.waitForSelector(".svg-journey.drawn");
+  assert(
+    await page.evaluate(() => {
+      const ids = Array.from(
+        document.querySelectorAll("[id]"),
+        (node) => node.id,
+      );
+      return new Set(ids).size === ids.length;
+    }),
+    "Duplicate IDs can animate the wrong SVG element",
+  );
+
+  const rewind = () => story.evaluate((node) => node.scrollIntoView());
+  await rewind();
+  const table = page.locator("#item5");
+  await page.waitForFunction(
+    () => {
+      const matrix = document
+        .querySelector("#item5")
+        .transform.baseVal.getItem(0).matrix;
+      return Math.abs(matrix.f) < 0.5;
+    },
+    null,
+    { timeout: 3000 },
+  );
+  const start = await table.boundingBox();
+  await page.mouse.wheel(0, 95);
+  await page.waitForFunction(
+    (top) =>
+      document.querySelector("#item5").getBoundingClientRect().top < top - 12,
+    start.y,
+    { timeout: 1500 },
+  );
+  for (const dy of [950, 1200, 1870, -360, 260]) await page.mouse.wheel(0, dy);
+  await page.waitForSelector("#shutter:visible", { timeout: 2500 });
+  const bridge = page.locator("#bridge");
+  const bridgePosition = await bridge.getAttribute("transform");
+  await page.mouse.wheel(0, 310);
+  await page.waitForFunction(
+    (old) =>
+      document.querySelector("#bridge").getAttribute("transform") !== old,
+    bridgePosition,
+    { timeout: 1500 },
+  );
+  // Simulate a page restored with its scroll offset already changed.
+  await story.evaluate((node) => {
+    const travel =
+      node.offsetHeight - node.querySelector(".stage").offsetHeight;
+    scrollBy(0, node.getBoundingClientRect().top + travel * 0.71);
+    dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  assert.equal(await page.locator("#door-edge").getAttribute("height"), "0");
+  assert(await page.locator("#shutter").isHidden());
+  await page.mouse.wheel(0, -1200);
+  await page.waitForSelector("#shutter:visible", { timeout: 2500 });
+  await rewind();
+  await page.waitForSelector("#item5:visible", { timeout: 2500 });
+  assert(await page.locator("#shutter").isHidden());
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log(
+    "Delayed script, first wheel, swift changes of direction and restore passed",
+  );
+}
+
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -25,12 +121,15 @@ const base = new URL(process.argv[2] || "http://127.0.0.1:3000/dev/");
     await fallback.close();
     console.log("Script fallback and anchor entry passed");
 
+    await checkContinuity(browser);
+
     for (const [width, height] of [
       [1366, 800],
       [390, 844],
       [844, 390],
       [320, 568],
       [768, 1024],
+      [540, 720],
     ]) {
       const page = await browser.newPage({ viewport: { width, height } });
       const errors = [];
@@ -92,6 +191,13 @@ const base = new URL(process.argv[2] || "http://127.0.0.1:3000/dev/");
           bounds.y >= -1 && bounds.y + bounds.height <= height + 1,
           selector,
         );
+        if (pct < 42 || pct > 65) {
+          assert.equal(
+            await page.locator("#door-edge").getAttribute("height"),
+            "0",
+          );
+          assert(await page.locator("#shutter").isHidden());
+        }
         const copy = page.locator(".story-copy .reading");
         assert.equal(await copy.count(), 1);
         assert.equal(
@@ -109,6 +215,12 @@ const base = new URL(process.argv[2] || "http://127.0.0.1:3000/dev/");
         }
         if (pct === 100) {
           assert(await page.locator("#trust").isVisible());
+          const badge = await page.locator("#trust").boundingBox();
+          assert(
+            badge.y + badge.height < bounds.y ||
+              badge.x > bounds.x + bounds.width,
+            "Stamp overlaps quote action",
+          );
           await el.click({ trial: true, timeout: 1800 });
         }
         assert(
