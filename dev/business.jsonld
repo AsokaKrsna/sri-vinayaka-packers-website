@@ -124,5 +124,14 @@
     "url": "https://srivinayakapackers.in/services.html"
   },
   "logo": "https://srivinayakapackers.in/assets/img/vinayaka.png",
-  "hasMap": "https://www.google.com/maps/search/?api=1&query=FPH2%2BJ24%2C+Poranki%2C+Vijayawada"
+  "hasMap": "https://www.google.com/maps/search/?api=1&query=FPH2%2BJ24%2C+Poranki%2C+Vijayawada",
+  "description": "Sri Vinayaka Packers & Movers is based in Poranki, Vijayawada. The team packs, loads, transports, unloads and unpacks household goods and office equipment locally and across India.",
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "contactType": "Customer service",
+    "telephone": "+919966416323",
+    "email": "srivinayakapackers2004@gmail.com",
+    "areaServed": "IN",
+    "url": "https://srivinayakapackers.in/contact.html"
+  }
 }

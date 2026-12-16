@@ -20,10 +20,16 @@
 - [About us](https://srivinayakapackers.in/about.html)
 - [Customer reviews](https://srivinayakapackers.in/about.html#reviews). Reviews are moderated. Approved comments can show the reviewer’s chosen name. The average includes only approved website ratings.
 
+## Common questions
+
+- [Where does the team work?](https://srivinayakapackers.in/#faq) The office is in Poranki, Vijayawada. The team handles local shifting and intercity transport across India.
+- [Can the crew unpack at delivery?](https://srivinayakapackers.in/#faq) Ask for unpacking and furniture placement when requesting the quote.
+- [How do I change my pickup date?](https://srivinayakapackers.in/#faq) Call +91 99664 16323 to check availability for the new date.
+
 ## Planning a delivery
 
 - [Booking individual services](https://srivinayakapackers.in/services.html#faq). Loading and unloading can be booked separately. Ask about the truck size and route availability for a shared load.
 - [Getting an estimate](https://srivinayakapackers.in/#faq). Give the team both PIN codes, the preferred date, large items, floor numbers and lift access.
 - [Business facts in JSON-LD](https://srivinayakapackers.in/business.jsonld)
 
-Prices and delivery windows depend on the route, date, volume, access and services requested. Confirm availability and inclusions with the team. The film illustrates packing, transport and delivery. The individual reviews quoted on the site do not establish an overall platform rating.
+Prices and delivery windows depend on the route, date, volume, access and services requested. Confirm availability and inclusions with the team. The illustrated journey shows the packing list, loading, transport, unpacking and final checks. The individual reviews quoted on the site do not establish an overall platform rating.

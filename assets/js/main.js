@@ -2,7 +2,6 @@
 // error and an interruption later, including images with native lazy loading.
 function watchImage(image) {
   return new Promise((resolve) => {
-    const picture = image.closest("picture");
     let retried = false;
     const done = () => {
       image.removeEventListener("load", done);
@@ -14,22 +13,10 @@ function watchImage(image) {
         retried = true;
         const url = new URL(image.currentSrc || image.src);
         url.searchParams.set("retry", "1");
-        const active =
-          picture &&
-          [...picture.querySelectorAll("source")].find(
-            (s) => matchMedia(s.media).matches,
-          );
-        if (active) active.srcset = url.href;
-        else image.src = url.href;
+        image.src = url.href;
       } else if (image.dataset.fallback) {
         image.src = image.dataset.fallback;
         delete image.dataset.fallback;
-      } else if (picture?.querySelector("source[srcset]")) {
-        // Fall back to the original opening illustration. The film keeps
-        // its own aspect ratio selection via the data-film attributes.
-        picture
-          .querySelectorAll("source")
-          .forEach((s) => s.removeAttribute("srcset"));
       } else done();
     }
     image.addEventListener("load", done);
@@ -43,6 +30,14 @@ function watchImage(image) {
 
 // The hero starts with an embedded mascot, even on an interrupted visit.
 async function upgradeMascot(box) {
+  // The embedded copy is already sharp at smaller display sizes.
+  await box.decode?.().catch(() => {});
+  if (
+    box.naturalWidth &&
+    (navigator.connection?.saveData ||
+      box.clientWidth * window.devicePixelRatio <= box.naturalWidth)
+  )
+    return;
   const full = new Image();
   full.dataset.fallback = box.dataset.fallback;
   full.fetchPriority = "low";
@@ -53,32 +48,7 @@ async function upgradeMascot(box) {
   box.src = full.currentSrc;
 }
 
-// Begin the next images during the journey, before native lazy loading
-// would start them all at once. Honour the browser's data saving setting.
-function warmServiceImages() {
-  const choices = document.querySelector("#after-move + .choices");
-  if (
-    !choices ||
-    !window.IntersectionObserver ||
-    navigator.connection?.saveData
-  )
-    return;
-  const upcoming = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) return;
-      upcoming.disconnect();
-      for (const image of document.querySelectorAll(
-        ".choices img, .prints img",
-      ))
-        image.loading = "eager";
-    },
-    { rootMargin: "0px 0px " + innerHeight * 8 + "px 0px" },
-  );
-  upcoming.observe(choices);
-}
-
 function preparePage() {
-  warmServiceImages();
   for (const image of document.images) {
     if (image.dataset.full) upgradeMascot(image).catch(() => {});
     else watchImage(image);

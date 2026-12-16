@@ -101,7 +101,7 @@ small {
   margin-top: 5px;
 }
 /* Reserve the opening height so folding the menu never shifts the page
-   or changes the scroll position of the film. */
+   or changes the position of the scroll animation. */
 .site-header {
   position: sticky;
   top: 0;

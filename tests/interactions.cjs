@@ -2,7 +2,6 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const base = new URL(process.argv[2] || "http://127.0.0.1:3000/");
-const preview = base.pathname.endsWith("/dev/");
 
 async function checkAbout(browser) {
   const page = await browser.newPage();
@@ -94,7 +93,7 @@ async function exercise(browser, mobile) {
       : { viewport: { width: 1366, height: 820 } },
   );
   // Exercise both versions while the owner upgrades the Apps Script deployment.
-  const legacy = mobile && !preview;
+  const legacy = mobile;
   let reads = 0;
   const requests = [],
     errors = [];
@@ -251,17 +250,12 @@ async function exercise(browser, mobile) {
   await page.locator("[data-write]").click();
   const form = page.locator("#feedback"),
     submit = form.locator("button");
-  assert.equal(reads, preview ? 0 : 1);
+  assert.equal(reads, 1);
   assert.equal(await page.locator(".website-score").count(), 0);
   const name = form.locator("input[name=displayName]");
   assert.equal(await name.isVisible(), !legacy);
   assert.equal(await form.locator("textarea:required").count(), 0);
-  if (preview) {
-    assert(await submit.isDisabled());
-    assert.equal(await form.getAttribute("action"), null);
-    await form.evaluate((el) => el.requestSubmit());
-    assert.equal(requests.length, 0);
-  } else {
+  {
     await submit.click();
     assert.equal(requests.length, 0);
     await page.getByRole("radio", { name: "4 stars" }).check();
@@ -318,19 +312,11 @@ async function exercise(browser, mobile) {
   await page.locator(".contact-visual img").evaluate((img) => img.decode());
   assert.equal(await page.locator(".contact-intro a[href^='tel:']").count(), 1);
   assert.equal(await page.locator(".contact-email").count(), 1);
-  if (preview) {
-    assert.equal(reads, 0);
-    assert.equal(requests.length, 0);
-  }
   await open("get-a-quote.html");
   const estimate = page.locator("#estimate");
   const button = estimate.locator("button");
   assert.equal(await page.locator("#estimate-sent").isVisible(), false);
-  if (preview) {
-    assert(await button.isDisabled());
-    assert.equal(await estimate.getAttribute("action"), null);
-    assert.equal(reads, 0);
-  } else {
+  {
     for (const [key, value] of Object.entries({
       departure: "Poranki",
       delivery: "Hyderabad",
@@ -375,7 +361,6 @@ async function exercise(browser, mobile) {
   console.log(
     "Passed menu, services, truck, back to top, reviews, privacy and quotes",
     mobile ? "mobile" : "desktop",
-    preview ? "preview" : "main",
   );
   await page.close();
 }

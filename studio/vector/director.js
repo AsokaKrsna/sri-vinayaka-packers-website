@@ -291,6 +291,30 @@ function trackScroll() {
   measure();
 }
 
+// Begin the next images during the journey, before native lazy loading
+// would start them all at once. Honour the browser's data saving setting.
+function warmServiceImages() {
+  const choices = document.querySelector("#after-move + .choices");
+  if (
+    !choices ||
+    !window.IntersectionObserver ||
+    navigator.connection?.saveData
+  )
+    return;
+  const upcoming = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      upcoming.disconnect();
+      for (const image of document.querySelectorAll(
+        ".choices img, .prints img",
+      ))
+        image.loading = "eager";
+    },
+    { rootMargin: "0px 0px " + innerHeight * 8 + "px 0px" },
+  );
+  upcoming.observe(choices);
+}
+
 // Let the browser paint the title card and respond to input between
 // separate groups of SVG measurements. Nothing waits for a network event.
 const giveBrowserTime = () =>
@@ -314,6 +338,7 @@ async function start() {
     root.classList.remove("building");
     root.classList.add("live", "drawn");
     trackScroll();
+    warmServiceImages();
   }
   addEventListener("scroll", activate, { passive: true });
   activate();

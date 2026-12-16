@@ -25,6 +25,8 @@ class Page(HTMLParser):
         self.url = url
         self.description = None
         self.questions = set()
+        self.social = {}
+        self.indexable = False
         raw = Path(urlparse(url).path[1:] or 'index.html').read_text()
         self.feed(raw)
         schema = json.loads(re.search(
@@ -39,6 +41,14 @@ class Page(HTMLParser):
                     pair = entry['name'] + ' ' + entry['acceptedAnswer']['text']
                     assert pair in self.answers, (url, entry['name'])
         assert self.headings == 1, url
+        assert self.indexable, url
+        assert self.social['og:url'] == url, url
+        assert self.social['og:description'] == self.description, url
+        assert self.social['og:image:alt'] and self.social['og:image'].startswith(BASE), url
+        self.links.append(self.social['og:image'])
+        assert not re.search(r'<video\b|data-film=|\.mp4|journey\.js|film\.css|assets/film/move-', raw), url
+        assert 'Preview only' not in raw and 'data-analytics=' in raw, url
+        assert all(node.get('name', '').strip() == node.get('name', '') for node in graph), url
         assert self.canonical == url, (url, self.canonical)
         assert BUSINESS in graph, url
         assert any(node.get('url') == url and
@@ -67,12 +77,11 @@ class Page(HTMLParser):
         if fields.get('name') == 'description':
             self.description = fields['content']
         if fields.get('name') == 'robots':
-            assert 'noindex' not in fields['content']
-        if 'data-film' in fields:
-            film = Path(urlparse(fields['data-film']).path)
-            for suffix in ['standby', *(f'{i:02}' for i in range(18))]:
-                sheet = film.with_name(f'{film.stem}-{suffix}.webp')
-                assert sheet.is_file(), sheet
+            rules = fields['content'].lower().split(',')
+            assert 'noindex' not in rules and 'nofollow' not in rules, self.url
+            self.indexable = 'index' in rules
+        if fields.get('property', '').startswith('og:'):
+            self.social[fields['property']] = fields['content']
         if tag == 'form':
             assert fields.get('method') == 'post', self.url
             action = fields.get('action', '')
@@ -80,7 +89,7 @@ class Page(HTMLParser):
             self.forms[fields['id']] = action
         if tag == 'h1':
             self.headings += 1
-        for attr in ('href', 'src', 'poster', 'srcset', 'data-film', 'data-fallback', 'data-reviews'):
+        for attr in ('href', 'src', 'poster', 'srcset', 'data-full', 'data-fallback', 'data-reviews'):
             if attr in fields:
                 # On a GitHub Pages project site, root-relative links leave the project.
                 assert not fields[attr].startswith('/'), (self.url, fields[attr])
@@ -89,7 +98,24 @@ class Page(HTMLParser):
 
 assert BASE + 'sitemap.xml' in Path('robots.txt').read_text()
 pages = {url: Page(url) for url in URLS}
-assert len(pages) == len(URLS)
+assert len(pages) == len(URLS) == 8
+contact = BUSINESS['contactPoint']
+assert contact['telephone'] == BUSINESS['telephone'] and contact['email'] == BUSINESS['email']
+assert contact['url'] in pages
+guide = Path('llms.txt').read_text()
+assert BUSINESS['email'] in guide and BUSINESS['telephone'] in guide.replace(' ', '')
+for url in pages:
+    assert url.startswith(BASE) and '/dev/' not in url
+    assert '(' + url + ')' in guide, url
+    name = urlparse(url).path[1:] or 'index.html'
+    redirect = Path('dev', name).read_text()
+    assert 'noindex' in redirect and f'rel="canonical" href="{url}"' in redirect
+    assert f'content="0; url=../{urlparse(url).path[1:]}"' in redirect
+    assert '<form' not in redirect and 'data-analytics' not in redirect
+for link in re.findall(r'\]\((https://[^)]+)\)', guide):
+    assert link.startswith(BASE)
+    pages[BASE].links.append(link)
+
 quote_url = pages[BASE + 'get-a-quote.html'].forms['estimate']
 for path in ('', 'about.html'):
     assert pages[BASE + path].forms['feedback'] == quote_url, path

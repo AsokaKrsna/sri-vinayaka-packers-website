@@ -1,0 +1,13 @@
+# The Pages deployment serves the static site. Renderer sources, owner setup
+# notes, offline tests and the retired video player stay in the repository.
+exclude:
+  - README.md
+  - studio
+  - tests
+  - ratings
+  - assets/vendor
+  - assets/css/film.css
+  - assets/js/journey.js
+  - assets/film/move-*
+  - assets/film/pictures
+  - assets/film/opening.webp

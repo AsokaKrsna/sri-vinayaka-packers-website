@@ -1,16 +1,25 @@
-// Cold Chrome visits. Point at a local server with byte ranges to match Pages.
-// A basic Python server returns the entire mirrored file and takes longer.
+// Cold, throttled Chromium visits. All third-party requests are intercepted.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const home = new URL(process.argv[2] || "http://127.0.0.1:3000/");
+const base = new URL(process.argv[2] || "http://127.0.0.1:3000/");
 
-async function check(browser, mbps) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.route("**/*", (route) =>
-    new URL(route.request().url()).origin === home.origin
-      ? route.continue()
-      : route.abort(),
-  );
+async function visit(browser, mbps, width, height) {
+  const mobile = width < 600;
+  const page = await browser.newPage({
+    viewport: { width, height },
+    isMobile: mobile,
+    hasTouch: mobile,
+    deviceScaleFactor: mobile ? 2 : 1,
+  });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const requests = [];
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== base.origin) return route.abort();
+    requests.push(url.pathname);
+    return route.continue();
+  });
   const session = await page.context().newCDPSession(page);
   await session.send("Network.enable");
   await session.send("Network.emulateNetworkConditions", {
@@ -20,58 +29,92 @@ async function check(browser, mbps) {
     uploadThroughput: 1250000,
     connectionType: "wifi",
   });
-  const files = new Set();
-  page.on("request", (request) => {
-    const name = new URL(request.url()).pathname.split("/").pop();
-    if (name.endsWith(".mp4")) files.add(name);
-  });
-  const start = Date.now();
-  await page.goto(home.href, { waitUntil: "commit" });
-  await page.locator(".hero .button").click({ trial: true, timeout: 7000 });
-  await page.locator(".call").click({ trial: true, timeout: 1500 });
-  const seconds = (Date.now() - start) / 1000;
-  assert(seconds < 8);
-  console.log(mbps, "Mbps, contact links available in", seconds, "seconds");
-  await page.locator(".journey[data-prepared]").waitFor({ timeout: 90000 });
-  assert.deepEqual([...files], ["move-wide-av1.mp4"]);
-  const ready = await page.locator("video").evaluate((v) => {
-    const backup = document.querySelector(".move-backup");
-    window.sawBackup = !backup.hidden;
-    new MutationObserver(() => {
-      if (!backup.hidden) window.sawBackup = true;
-    }).observe(backup, { attributeFilter: ["hidden"] });
-    window.paints = 0;
-    v.requestVideoFrameCallback(function paint() {
-      window.paints++;
-      v.requestVideoFrameCallback(paint);
-    });
-    return v.videoWidth === 1920 && v.buffered.end(0) >= v.duration / 2;
-  });
-  assert(ready, "opened before the full forward journey was buffered");
-  await page.locator(".journey").evaluate((s) => s.scrollIntoView({ block: "end" }));
-  await page.waitForFunction(
-    () => {
-      const video = document.querySelector("video");
-      return video.paused && video.currentTime > 14.3;
-    },
-    null,
-    { timeout: 21000 },
+  const started = Date.now();
+  await page.goto(base.href, { waitUntil: "domcontentloaded" });
+  const story = page.locator(".svg-journey.drawn");
+  await story.waitFor({ timeout: 8000 });
+  const ready = Date.now() - started;
+  await page.locator(".welcome").waitFor({ state: "detached", timeout: 3000 });
+  assert(
+    await page.evaluate(() =>
+      ["header .logo", ".hero .box"].every(
+        (sel) => document.querySelector(sel).naturalWidth > 0,
+      ),
+    ),
   );
-  const frames = await page.evaluate(() => window.paints);
-  assert(frames > 200, "too few distinct video paints");
-  assert(!(await page.evaluate(() => window.sawBackup)), "switched to backup");
-  await page.locator(".move-quote").click();
-  await page.locator("#estimate").waitFor();
-  console.log(mbps, "Mbps, contact links in", seconds, "s,", frames, "video paints");
+  const art = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .filter((r) => /\/(story\.(css|js)|gsap\.min\.js)\?/.test(r.name))
+      .map((r) => r.encodedBodySize),
+  );
+  assert.equal(art.length, 3);
+  const bytes = art.reduce((a, b) => a + b, 0);
+  assert(
+    bytes > 0 && bytes < 150000,
+    "SVG, GSAP and story CSS exceeded 150 kB",
+  );
+  const isPhoto = (path) =>
+    /\/(transport|packing|home|office|intercity)\.webp$/.test(path);
+  assert(!requests.some(isPhoto), "Secondary images competed with the opening");
+  await story.evaluate((el) => el.scrollIntoView());
+  if (mobile) {
+    const move = (type, y) =>
+      session.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: 155, y }],
+      });
+    await move("touchStart", 640);
+    for (const y of [588, 522, 477, 436, 398]) await move("touchMove", y);
+    await page.waitForTimeout(120);
+    await move("touchEnd");
+    await page.waitForFunction(
+      () => document.querySelector("#box5").style.opacity > 0.01,
+      null,
+      { timeout: 2500 },
+    );
+  }
+  await story.evaluate((el) =>
+    scrollBy(
+      0,
+      el.getBoundingClientRect().top + (el.offsetHeight - innerHeight) * 0.52,
+    ),
+  );
+  await page.locator("#shutter:visible").waitFor({ timeout: 3000 });
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll(".choices img,.prints img")].every(
+        (img) => img.complete && img.naturalWidth,
+      ),
+    null,
+    { timeout: 8000 },
+  );
+  assert.equal(requests.filter(isPhoto).length, 5);
+  assert(
+    !requests.some((path) =>
+      /\.mp4$|\/move-|\/pictures\/|journey\.js/.test(path),
+    ),
+  );
+  assert.deepEqual(errors, []);
+  console.log(
+    mbps,
+    "Mbps",
+    width,
+    "px. SVG ready in",
+    ready,
+    "ms.",
+    bytes,
+    "animation bytes. All five images ready by the road scene.",
+  );
   await page.close();
 }
-
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
   });
   try {
-    for (const speed of [1, 2]) await check(browser, speed);
+    await visit(browser, 1, 390, 844);
+    await visit(browser, 2, 1366, 768);
   } finally {
     await browser.close();
   }

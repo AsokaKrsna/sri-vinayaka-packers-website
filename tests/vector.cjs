@@ -1,7 +1,7 @@
-// The SVG build is served from /dev/ on Pages, or from / on the dev branch.
+// Test the published site at the document root or a project subdirectory.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const base = new URL(process.argv[2] || "http://127.0.0.1:3000/dev/");
+const base = new URL(process.argv[2] || "http://127.0.0.1:3000/");
 
 // Reproduce a visitor scrolling before a slow script finishes, then use real
 // wheel events rather than directly setting the GSAP playhead.
@@ -53,7 +53,8 @@ async function checkContinuity(browser) {
       const matrix = document
         .querySelector("#item5")
         .transform.baseVal.getItem(0).matrix;
-      return Math.abs(matrix.f) < 0.5;
+      // The table also crosses y = 0 while shrinking into its box.
+      return Math.abs(matrix.f) < 0.5 && matrix.a > 0.999;
     },
     null,
     { timeout: 3000 },
@@ -227,6 +228,14 @@ async function checkContinuity(browser) {
           await page.evaluate(() => document.body.scrollWidth <= innerWidth),
         );
       }
+      assert.equal(
+        await page.locator(".story-quote").getAttribute("href"),
+        "get-a-quote.html",
+      );
+      assert.equal(
+        await page.locator(".site-header a[href^='tel:']").getAttribute("href"),
+        "tel:+919966416323",
+      );
       assert.deepEqual(errors, []);
       console.log("Vector scroll, rewind and quote passed", width);
       await page.close();
