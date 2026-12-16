@@ -51,10 +51,11 @@ const gradients = {
   steel: ["#faffff", "#accade", "#6f8ca6"],
   livery: ["#346ef1", "#1642b0", "#0b246b"],
   tyre: ["#344166", "#0a183d", "#060f25"],
-  river: ["#81cfcb", "#58adc2", "#236190"],
+  water: ["#81cfcb", "#58adc2", "#236190"],
   sunset: ["#ffe18c", "#ff924b"],
   glass: ["#153865", "#33577f", "#7896aa"],
   bronze: ["#fca967", "#d6703e", "#b44c2d"],
+  fingertip: ["#9f482c", "#fcaf74", "#ed965f"],
   honey: ["#ffd19b", "#f09a60", "#d57346"],
   jacket: ["#4068a3", "#1a3767", "#0d1c44"],
   cuff: ["#fffdf3", "#c3d6eb"],
@@ -389,7 +390,7 @@ function riverside() {
       ${many(12, (i) => g(-2450 + i * 435, 0, path("M-40 135V98Q98 110 187 10Q216-24 288 28T490 70V135Z", "#397c84")))}
       ${many(9, (i) => use("temple", -2100 + i * 512, 22))}
     </g>
-    ${rect(-4000, 116, 8000, 2000, paint("river"))}
+    ${rect(-4000, 116, 8000, 2000, paint("water"))}
     <g id="sun-glitter">${many(23, (i) => rect(312 + Math.sin(i * 33) * 70, 221 + 19 * i, 143 - i * 5, 7 - i * 0.22, "#ffdd8b83", 4))}</g>
     <g id="river">${line(
       many(76, (i) => `M${-2660 + i * 76} ${237 + ((i * 79) % 440)}h${40 + (i % 5) * 15}`),
@@ -466,7 +467,9 @@ function truck() {
   </g>`;
 }
 function shutter() {
-  return `<clipPath id="door"><rect id="door-edge" x="-415" y="-451" width="600" height="260"/></clipPath>
+  // The reveal starts with no painted area. A translated full-size clip
+  // used to leave two pixels of the door visible even outside the truck.
+  return `<clipPath id="door"><rect id="door-edge" x="-415" y="-200" width="600" height="0"/></clipPath>
   <g id="shutter" clip-path="url(#door)">
     ${rect(-406, -193, 584, 248, paint("livery"), 7)}
     ${line(
@@ -589,97 +592,129 @@ function stamp(word, brand) {
     line("M-18 49l14 14 24-27", green, 9)
   );
 }
-// In profile the hand reaching from the right shows its back. The other
-// thumb rests on it and the four finger pads curl round the lower edge.
-function clasp() {
-  const sleeveLeft =
-    path("M-1600-288H-611Q-504-288-382-241L-180-160L-295 106L-635 58H-1600Z", paint("azure")) +
-    path("M-1600-18H-711L-270 44L-295 106L-635 58H-1600Z", "#113da5") +
-    path("M-1600-257H-603L-380-216L-197-122L-215-79L-450-192L-673-216H-1600Z", "#78b9ff60") +
-    line("M-313 95L-202-158", "#8dc7ff", 4) +
-    line("M-335 84L-226-162", "#1141b7", 5) +
+
+// The blue sleeve comes from the left. We see the back of this right
+// hand, the other palm behind it and the other thumb above the knuckles.
+function sleeves() {
+  const button = (x, y) =>
     g(
-      -369,
-      25,
-      circle(0, 3, 18, "#0b337e") +
-        circle(0, 0, 16, paint("ochre")) +
-        circle(-4, -1, 2.5, ink) +
-        circle(4, 0, 2.5, ink),
+      x,
+      y,
+      circle(1, 4, 13, "#062065") +
+        circle(0, 0, 13, paint("ochre")) +
+        circle(-4, -2, 2, ink) +
+        circle(4, 1, 2, ink),
     );
-  const sleeveRight =
-    path("M1600-293H693Q545-293 405-239L197-170L291 94L691 33H1600Z", paint("jacket")) +
-    path("M1600-14H680L269 33L291 94L691 33H1600Z", "#091e43") +
-    path("M1600-282H691Q536-282 400-218L207-143L217-113L500-214L691-253H1600Z", "#709ad64d") +
-    line("M311 78L217-170", "#6c8dbc", 4) +
-    many(3, (i) =>
-      g(
-        342 + 40 * i,
-        32 - i * 8,
-        circle(0, 3, 14, "#061125") +
-          circle(0, 0, 13, "#36619a") +
-          circle(-3, -1, 2, paper) +
-          circle(3, -1, 2, paper),
-      ),
-    );
-  const tips = [
-    [-134, 60, -40],
-    [-98, 98, -38],
-    [-56, 124, -36],
-    [-14, 144, -30],
-  ];
-  const pads = tips
+  return {
+    blue:
+      path("M-326-201L-161-144Q-149-140-154-127L-206 23Q-211 35-225 31L-366-18Z", paint("cuff")) +
+      line("M-218 12L-198-44", "#a1b9d6", 4) +
+      path(
+        "M-1600-538L-694-363Q-634-351-543-313L-242-187L-331 60L-736-79L-1600-275Z",
+        paint("azure"),
+      ) +
+      path("M-1600-325L-702-128L-311 6L-331 60L-736-79L-1600-275Z", "#0c389f") +
+      path(
+        "M-1600-534L-694-363Q-633-351-543-313L-242-187L-254-154L-622-285L-957-379Z",
+        "#89c8ff6e",
+      ) +
+      path("M-627-108L-447-66L-504-85L-573-122Z", "#2561ce") +
+      line("M-348 42L-265-184", "#9ecbff", 4) +
+      line("M-365 34L-286-182", "#1244af", 5) +
+      button(-479, -30) +
+      button(-441, -17) +
+      button(-403, -4),
+    navy:
+      path("M335-205L218-158Q208-154 213-142L264 13Q268 24 284 19L398-21Z", paint("cuff")) +
+      line("M275-1L257-57", "#a7bcd6", 4) +
+      path("M1600-557L768-405Q625-380 521-318L278-190L366 54L722-62L1600-248Z", paint("jacket")) +
+      path("M1600-315L758-132L349 6L366 54L722-62L1600-248Z", "#071c42") +
+      path("M1600-545L768-405Q625-380 521-318L278-190L290-157L609-309L879-380Z", "#709ad65e") +
+      path("M433-232Q518-309 612-343L524-306Z", "#b0d0ff24") +
+      line("M383 38L301-191", "#7093b9", 4) +
+      line("M401 29L322-192", "#16305d", 4),
+  };
+}
+
+// Corresponding points on the outline and three creases let the fingers
+// curl at the knuckles while the wrist stays fixed inside the cuff.
+const knuckles = {
+  open: [
+    "M-261 -165 L-155 -141 C-70 -134 -36 -159 12 -148 Q80 -136 115 -100 L235 -48 C271 -31 263 11 229 9 L209 6 C236 30 209 66 182 56 L164 50 Q174 80 134 86 L112 81 Q109 113 74 111 C8 99 -39 81 -121 56 L-222 15 Z",
+    "M209 6 Q156 -11 111 -39 M164 50 Q111 28 82 14 M112 81 Q81 71 49 58",
+  ],
+  closed: [
+    "M-261 -165 L-155 -141 C-80 -137 -41 -184 -4 -179 Q62 -165 98 -114 L183 41 C216 86 176 118 149 99 L144 95 C151 120 132 140 111 136 L105 134 Q86 174 59 158 L50 153 Q40 184 8 177 C-46 166 -114 95 -151 73 L-222 15 Z",
+    "M144 95 Q108 65 90 33 M105 134 Q74 118 50 75 M50 153 Q22 134 7 113",
+  ],
+};
+function clasp() {
+  const suit = sleeves();
+  // Emerging fingertips sit just behind the silhouette of the near hand.
+  const pads = [
+    [-139, 79, 39],
+    [-100, 115, 35],
+    [-62, 147, 30],
+    [-24, 165, 25],
+  ]
     .map(([x, y, r], i) =>
       g(
         x,
         y,
         `
-    <g transform="scale(${1 - i * 0.043})"><g class="curled">
-      ${path("M-23-8Q-24-32 0-33Q24-32 24-9L24 14C24 45-23 45-23 11Z", "#a54d33")}
-      ${path("M-23-10C-23-42 20-42 21-12V10C20 41-23 41-23 8Z", paint("honey"))}
-      ${rect(-16, -26, 28, 22, "#ffc69b", 9) + line("M-11 4Q0 7 11 4", "#de8957", 2)}
-    </g></g>`,
+        <g transform="scale(${1 - i * 0.065})"><g class="curled">
+          ${path("M-28-8V-60H28V-5C28 34-28 33-28-8Z", paint("fingertip"))}
+          ${path("M-27-12Q-17 24 15 15Q-20 38-27-12", "#dc7748")}
+          ${rect(-17, -6, 29, 20, "#ffcca4", 8)}
+          ${line("M-15-16L12-15", "#d77d50", 2)}
+        </g></g>`,
         r,
       ),
     )
     .join("");
   return `<g id="salute"><g id="thanks">
     <g id="promise">
-      ${circle(0, 0, 270, "#ffd266") + circle(0, 0, 241, "#ffe090") + circle(0, 0, 208, "#ffeeb3")}
-      ${many(32, (i) => g(0, 0, rect(-2, -320, 4, i % 2 ? 20 : 36, "#fff8c99e", 2), i * 11.25))}
+      ${circle(0, 0, 267, "#ffd266") + circle(0, 0, 236, "#ffe090") + circle(0, 0, 204, "#ffeeb3")}
+      ${many(32, (i) => g(0, 0, rect(-2, -294, 4, i % 2 ? 14 : 29, "#fff8c99e", 2), i * 11.25))}
     </g>
     <g id="grip">
-      <g id="leftArm">
-        <g id="reaching">
-          ${path("M-129-84Q-73-120-24-102L114-18C138-2 122 27 100 23L122 38C142 55 123 82 100 69L78 57C103 76 85 100 66 94L50 87Q60 114 32 115L-73 74Z", paint("honey"))}
-          ${line("M100 23L40-10M78 57L16 23M50 87L-11 54", "#cc7040", 4)}
-        </g>
-        ${path("M-457-222L-182-112C-119-96-83-149-20-119L24-88L12 102Q-11 142-57 106Q-117 59-203 48L-472 13Z", paint("honey"))}
-        ${path("M-275-7Q-158-10-85 44L-46 110Q-151 50-220 53Z", "#c26a42")}
-        ${path("M-242-172L-156-132Q-142-126-147-110L-218 68Q-224 80-237 76L-315 47Z", paint("cuff"))}
-        ${line("M-200-3L-231 61", "#aac7d5", 4)}
-        ${sleeveLeft}
+      <g id="far-thumb">
+        ${path("M-79-94Q-4-179 104-183C135-184 136-154 107-135L-3-62Z", paint("bronze"))}
       </g>
       <g id="rightArm">
-        <g id="far-thumb">${path("M99-90Q46-161-34-159C-55-152-52-126-26-120L34-67Z", paint("bronze"))}</g>
-        ${path("M490-232L170-114Q145-103 111-114Q63-135 23-110L-129-9Q-173 16-150 51Q-141 66-118 63Q-140 100-96 111L-75 105Q-83 146-35 145L-13 132Q-10 166 26 157C72 142 117 103 160 69Q185 55 240 44L490-18Z", paint("bronze"))}
-        ${path("M141-103Q99-106 78-109Q47-115 12-91L-105-11Q-38-46 31-72Q72-96 141-103Z", "#ffb078")}
-        ${path("M216 47Q161 56 131 81Q79 131 33 147L5 152Q29 159 84 127L171 69Z", "#923f2d")}
-        ${line("M-118 63Q-91 49-62 25M-75 105Q-42 89-23 72M-13 132Q10 122 24 109", "#9c422d", 5)}
-        ${path("M234-178L157-141Q146-135 151-121L220 66Q225 79 240 72L319 36Z", paint("cuff"))}
-        ${line("M207-9L234 57", "#9ab7cd", 4) + sleeveRight}
+        <g id="reaching">
+          ${path("M105-121L-138-36C-175-22-163 14-138 10L-163 23C-201 38-181 82-147 71L-119 61C-142 83-120 113-89 104L-62 94C-79 115-53 139-26 128L136 66Z", paint("honey"))}
+          ${line("M-138 10L-43-26M-119 61L-21 18M-62 94L5 63", "#cd7045", 4)}
+        </g>
+        ${path("M357-212L187-146Q119-179 71-144L-15-38L-90 73Q-10 157 94 92Q171 42 202 48L330-22Z", paint("honey"))}
+        ${path("M-12-48Q67 25 219-14Q132 37 60 23Q41-20-12-48Z", "#bd593445")}
+        ${path("M173 11Q199-17 252-20L274 6L200 45L101 94Z", "#f7ab70")}
+        ${line("M165 16Q206-10 247-8", "#d98654", 3)}
+        ${suit.navy}
+      </g>
+      <g id="pads">${pads}</g>
+      <g id="leftArm">
+        <path id="knuckle-shape" d="${knuckles.open[0]}" fill="${paint("bronze")}"/>
+        <path id="bends" d="${knuckles.open[1]}" stroke="#99412c" stroke-width="4" fill="none"/>
+        <g id="knuckle-shading">
+          ${path("M-210 23Q-140 48-77 104Q-28 151 32 172Q9 190-60 142L-154 71Z", "#772c2140")}
+          ${path("M-149-40Q-76-69-12-5Q-73-39-149-40M21-31Q107-45 162 58Q78-21 21-31", "#ffcf9336")}
+          ${path("M77 6Q91 3 98 16L133 71Q112 47 87 34Q85 19 77 6M37 57Q54 50 67 78L84 108Q60 80 40 76Z", "#ffc68541")}
+          ${path("M140 98Q117 84 88 39Q100 67 140 111Z M104 138Q80 127 54 89Q67 120 98 146Z M46 157Q27 143 9 120Q21 147 42 163Z", "#80331e47")}
+        </g>
+        ${path("M-164-137Q-121-118-45-155Q-46-130-115-115Q-147-113-164-137", "#ffce9275")}
+        ${suit.blue}
       </g>
       <g id="hold"><g id="thumb">
-        ${path("M-113-59Q-48-130-16-108L77-45C96-21 71 9 38 1Q-15-49-57-8Q-115 15-113-59", "#a85335")}
-        ${path("M-155-105C-97-89-79-134-30-124Q-9-121 13-102L79-57C105-35 70-4 43-11C12-19-12-54-40-39Q-69-30-84-10Q-101-2-124-19L-154-47Z", paint("honey"))}
-        ${path("M-111-98Q-51-141-8-107L58-59Q-27-114-111-98Z", "#ffdab1")}
-        ${path("M50-56Q57-63 76-49Q86-42 74-33Q62-27 45-42Z", "#ffbf92")}
-        ${line("M-8-46Q-43-58-76-18", "#c4633d", 4)}
-        </g>
-        ${pads}
-      </g>
+        ${path("M163-60Q102-123 53-132L-102-108C-150-99-124-44-62-44Q-4-44 38-66Q91-46 128-9Q159 14 183-26Z", "#88332357")}
+        ${path("M208-145C148-126 72-175 24-153Q-8-136-39-120Q-72-106-112-109C-142-111-137-78-110-66Q-78-50-23-63L37-77Q72-75 106-47L141-12Q165 1 199-25L239-56Z", paint("honey"))}
+        ${path("M183-145C116-132 65-173 24-149Q-57-99-99-102Q-55-95 22-126C76-150 137-121 183-145Z", "#ffdfb4")}
+        ${path("M-118-103Q-94-106-79-101L-81-82Q-112-79-118-103Z", "#ffceaa")}
+        ${line("M-56-104Q-58-87-51-80M46-80Q81-78 115-41", "#da7e49", 3)}
+      </g></g>
     </g>
-    <g id="sparkles">${star(-253, -235, 34, paper) + star(283, -236, 24, paper) + star(382, 167, 24, paper) + star(-325, 170, 29, paper) + star(179, -212, 15, paper)}</g>
-    <g id="badge"><g id="trust">${g(334, 113, stamp("TRUSTED", "SVPM"), -14)}</g></g>
+    <g id="sparkles">${star(-265, -251, 28, paper) + star(278, -253, 23, paper) + star(479, 132, 17, paper) + star(-323, 165, 26, paper)}</g>
+    <g id="badge"><g id="trust">${g(345, 152, stamp("TRUSTED", "SVPM"), -14)}</g></g>
   </g></g>`;
 }
 
@@ -705,10 +740,11 @@ const fade = (target, at, len = 2) => tween(target, at, len, { autoAlpha: 0 });
 
 // Captions follow the playhead, but complete their own short transition
 // even if scrolling stops exactly on a scene boundary.
-const cues = [0, 7, 19, 30.1, 45, 61.5, 72, 82, 91.6];
+const cues = [0, 5, 19, 30.1, 45, 61.5, 72, 82, 91.6];
 let activeCaption = -1;
 function showCaption(time) {
-  const next = cues.findLastIndex((start) => time >= start);
+  let next = cues.length - 1;
+  while (next > 0 && time < cues[next]) next--;
   if (next === activeCaption) return;
   captions[activeCaption]?.classList.remove("reading");
   captions[next].classList.add("reading");
@@ -742,7 +778,8 @@ function lightAndFrame() {
 }
 
 function moveCargo({ id, floor: [x, y], bay: [cx, cy], order }) {
-  const pack = 5 + [2, 4, 0, 3, 1, 6, 5][id] * 1.2;
+  // Lift the first item on the very first scroll, then work across the room.
+  const pack = [4.2, 8.5, 2, 6.4, 10.5, 0, 12.2][id];
   const unpack = 71.3 + (6 - id) * 0.95;
   const load = 34 + order * 0.83;
   const unload = 63 + (6 - order) * 0.8;
@@ -756,7 +793,7 @@ function moveCargo({ id, floor: [x, y], bay: [cx, cy], order }) {
   init(box + " .lid", { ...foot, scaleY: 0 });
   init(box + " .tape", { transformOrigin: "50% 0%", scaleY: 0 });
   // Open the back flap first, then fold the front over the lowered item.
-  tween(item, pack, 1.8, { y: -68, scale: 0.86, rotation: id % 2 ? 3 : -3 });
+  tween(item, pack, 1.8, { y: -68, scale: 0.86, rotation: id % 2 ? 3 : -3 }, "power1.out");
   tween(opening, pack + 0.35, 1.75, { scaleY: 1, autoAlpha: 1 });
   tween(item, pack + 1.8, 2, { y: -4, rotation: 0, scale: 0.3, autoAlpha: 0 });
   tween(box, pack + 1.45, 2.15, { scaleY: 1, autoAlpha: 1 });
@@ -796,7 +833,6 @@ function rooms() {
   tween("#interior", 60, 0.1, { x: 350 });
   tween("#interior", 69, 5, { x: 0, opacity: 1 });
   tween(contents, 81, 2.5, { opacity: 0 });
-  tween(contents, 89, 3, { opacity: 0 });
   tween("#origin .birds", 0, 18, { x: 83, y: -16 }, "none");
   tween("#destination .birds", 71, 12, { x: 81, y: -12 }, "none");
   tween(".minute", 1, 17, { rotation: 95, svgOrigin: "0 0" }, "none");
@@ -805,7 +841,7 @@ function rooms() {
 }
 function road() {
   init("#route", { autoAlpha: 0 });
-  init("#door-edge", { attr: { y: -451 } });
+  init("#shutter", { visibility: "hidden" });
   init("#van", { x: 1370, autoAlpha: 0 });
   init(".tyre", center);
   appear("#route", 30, 6);
@@ -817,8 +853,10 @@ function road() {
   tween("#yard", 59, 3.5, { x: 0, autoAlpha: 1 });
   appear("#van", 30, 2);
   tween("#van", 30, 5, { x: 0 });
-  tween("#door-edge", 42, 2.4, { attr: { y: -200 } });
-  tween("#door-edge", 62, 2.4, { attr: { y: -451 } });
+  t.set("#shutter", { visibility: "visible" }, 42);
+  tween("#door-edge", 42, 2.4, { attr: { height: 260 } });
+  tween("#door-edge", 62, 2.4, { attr: { height: 0 } });
+  t.set("#shutter", { visibility: "hidden" }, 64.4);
   tween("#van", 69, 5, { x: 1610 });
   fade("#van", 72, 2);
   tween(".tyre", 30, 5, { rotation: -1450 });
@@ -875,20 +913,29 @@ function paperwork() {
 function thankYou() {
   init("#thanks", { svgOrigin: "0 0", scale: 0.76, autoAlpha: 0, y: -28 });
   init("#grip", { svgOrigin: "0 0" });
-  init("#leftArm,#hold", { x: -256, y: -35, rotation: 4, svgOrigin: "0 0" });
-  init("#thumb", { rotation: -22, svgOrigin: "-145 -92" });
-  init(".curled", { scaleY: 0, scaleX: 0.65, transformOrigin: "50% 85%", autoAlpha: 0 });
-  init("#rightArm", { x: 290, y: -45, rotation: -5, svgOrigin: "0 0" });
+  init("#leftArm,#far-thumb", { x: -295, y: -22, rotation: 1, svgOrigin: "0 0" });
+  init("#knuckle-shading", { autoAlpha: 0 });
+  init("#thumb", { rotation: 21, svgOrigin: "184 -141" });
+  init(".curled", { scaleY: 0.25, scaleX: 0.75, transformOrigin: "50% 0%", autoAlpha: 0 });
+  init("#rightArm,#hold", { x: 290, y: -24, rotation: -2, svgOrigin: "0 0" });
   init("#sparkles,#trust", { autoAlpha: 0 });
   init("#trust", { ...center, scale: 1.85 });
   appear("#thanks", 90.8, 2);
   tween("#thanks", 91, 3.4, { scale: 0.94 });
-  tween("#leftArm,#rightArm,#hold", 91, 3, { x: 0, y: 0, rotation: 0 });
-  tween("#reaching", 92.25, 1.25, { scaleX: 0.42, transformOrigin: "0% 50%" });
-  fade("#reaching", 92.9, 0.6);
-  tween("#far-thumb", 92.4, 1.45, { rotation: -25, y: 10, svgOrigin: "92 -92" });
-  tween("#thumb", 92.55, 1.6, { rotation: 0 });
-  tween(".curled", 93, 0.75, { autoAlpha: 1, scaleX: 1, scaleY: 1, stagger: 0.085 }, "power2.out");
+  tween("#leftArm,#rightArm,#far-thumb,#hold", 91, 3.2, { x: 0, y: 0, rotation: 0 });
+  fade("#far-thumb", 92.55, 0.85);
+  fade("#reaching", 92.75, 0.85);
+  tween("#knuckle-shape", 92.2, 1.95, { attr: { d: knuckles.closed[0] } });
+  tween("#bends", 92.2, 1.95, { attr: { d: knuckles.closed[1] } });
+  appear("#knuckle-shading", 93.45, 0.7);
+  tween("#thumb", 92.4, 1.8, { rotation: 0 });
+  tween(
+    ".curled",
+    93.1,
+    0.83,
+    { autoAlpha: 1, scaleX: 1, scaleY: 1, stagger: 0.075 },
+    "power2.out",
+  );
   tween("#grip", 94, 1.1, { rotation: 2, y: 21 });
   tween("#grip", 95.1, 1.2, { rotation: -2, y: -13 });
   tween("#grip", 96.3, 1.3, { rotation: 0, y: 0 });
@@ -900,48 +947,70 @@ function thankYou() {
   t.to({}, { duration: 2 }, 98);
 }
 
-// Scroll handlers only sample the scroll offset. Re-measure when layout
-// changes and stop rendering as soon as the timeline reaches its target.
-let target = 0,
-  current = 0,
-  raf = 0,
-  last = 0,
-  topY = 0,
-  travel = 1;
-function draw(now) {
-  // The first RAF timestamp is the start of the refresh, which may be
-  // earlier than the scroll event in that same refresh. Never step back.
-  const elapsed = Math.max(0, Math.min(64, now - last));
-  last = now;
-  current += (target - current) * (1 - Math.exp(-elapsed / 110));
-  if (Math.abs(target - current) < 0.01) current = target;
-  t.time(current);
-  showCaption(current);
-  raf = current === target ? 0 : requestAnimationFrame(draw);
-}
-function update() {
-  const distance = scrollY - topY;
-  target = Math.max(0, Math.min(100, (100 * distance) / travel));
-  // An anchor jump to a different section needs no offscreen catch-up.
-  if (target !== current && (distance < -innerHeight || distance > travel + innerHeight)) {
-    cancelAnimationFrame(raf);
-    raf = 0;
-    current = target;
-    t.time(current);
-    showCaption(current);
-    return;
+// Native scroll position is the source of truth, including on a restored
+// page. Only ease small changes. Avoid replaying a backlog after a tab
+// switch, a large jump, or a slow frame.
+function trackScroll() {
+  let topY, travel, current, last;
+  let raf = null;
+  function position() {
+    return Math.max(0, Math.min(100, (100 * (scrollY - topY)) / travel));
   }
-  if (!raf && target !== current) {
-    last = performance.now();
+  function render(time) {
+    if (time === current) return;
+    t.time(time);
+    showCaption(time);
+    current = time;
+  }
+  function draw(now) {
+    raf = null;
+    const elapsed = Math.max(0, now - last);
+    last = now;
+    const target = position();
+    const delta = target - current;
+    if (Math.abs(delta) < 0.015 || Math.abs(delta) > 15 || elapsed > 200) {
+      render(target);
+      return;
+    }
+    render(current + delta * (1 - Math.exp(-elapsed / 95)));
     raf = requestAnimationFrame(draw);
   }
+  function schedule() {
+    if (position() === current) return;
+    const now = performance.now();
+    if (raf !== null) {
+      if (now - last < 200) return;
+      // A suspended or discarded frame must not block the next scroll.
+      cancelAnimationFrame(raf);
+    }
+    last = now;
+    raf = requestAnimationFrame(draw);
+  }
+  function measure() {
+    if (raf !== null) cancelAnimationFrame(raf);
+    raf = null;
+    const bounds = root.getBoundingClientRect();
+    topY = bounds.top + scrollY;
+    travel = Math.max(1, bounds.height - stage.offsetHeight);
+    render(position());
+  }
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("scrollend", schedule);
+  addEventListener("resize", measure);
+  addEventListener("pageshow", measure);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) measure();
+  });
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    observer.observe(stage);
+    observer.observe(document.querySelector(".hero"));
+  }
+  document.fonts.ready.then(measure);
+  measure();
 }
-function measure() {
-  const bounds = root.getBoundingClientRect();
-  topY = bounds.top + scrollY;
-  travel = Math.max(1, bounds.height - stage.offsetHeight);
-  update();
-}
+
 // Let the browser paint the title card and respond to input between
 // separate groups of SVG measurements. Nothing waits for a network event.
 const giveBrowserTime = () =>
@@ -957,17 +1026,17 @@ async function start() {
   await giveBrowserTime();
   paperwork();
   thankYou();
-  root.classList.replace("building", "drawn");
-  if (window.ResizeObserver) {
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    observer.observe(document.querySelector(".hero"));
+  // If a visitor has already skipped down the page on a slow connection,
+  // leave their place intact until they scroll back up to the story.
+  function activate() {
+    if (root.getBoundingClientRect().bottom < 0) return;
+    removeEventListener("scroll", activate);
+    root.classList.remove("building");
+    root.classList.add("live", "drawn");
+    trackScroll();
   }
-  addEventListener("scroll", update, { passive: true });
-  addEventListener("resize", measure);
-  addEventListener("pageshow", measure);
-  document.fonts.ready.then(measure);
-  measure();
+  addEventListener("scroll", activate, { passive: true });
+  activate();
 }
 start().catch((error) => {
   root.classList.remove("building", "live", "drawn");

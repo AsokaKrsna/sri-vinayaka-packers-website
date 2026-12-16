@@ -143,6 +143,15 @@
 .svg-journey:not(.live) :is(.frame, .dawn, .twilight, .golden) {
   display: none;
 }
+/* SVG measurements need a layout box while the timeline is being built.
+   Keep the captions in normal flow until the first frame is ready. */
+.svg-journey.building .frame {
+  display: block;
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  overflow: hidden;
+}
 .svg-journey.live {
   height: 1250svh;
 }
@@ -231,11 +240,6 @@
   margin-inline: auto;
   width: max-content;
 }
-.live:not(.drawn)
-  :is(.story-copy > div:not(:first-child), .frame, .story-quote, .dawn, .twilight, .golden) {
-  visibility: hidden;
-}
-
 .drawn .story-copy > div {
   opacity: 0;
   transform: translateY(-12px);
@@ -303,10 +307,18 @@
     transform: scale(1.18);
   }
   .land #salute {
+    transform: scale(1.08);
+  }
+  .land #badge {
+    transform: translate(-35px, 0);
+  }
+}
+@media (max-aspect-ratio: 11/20) {
+  .land #salute {
     transform: scale(1.32);
   }
   .land #badge {
-    transform: translate(-93px, 95px);
+    transform: translate(-93px, 64px);
   }
 }
 @media (max-aspect-ratio: 2/3) {
@@ -333,6 +345,9 @@
   }
   .land #salute {
     transform: scale(0.92);
+  }
+  .land #badge {
+    transform: translate(25px, -16px);
   }
 }
 @media (max-width: 370px) {
@@ -361,6 +376,6 @@
     transform: scale(1.1);
   }
   .land #badge {
-    transform: translate(-52px, 32px);
+    transform: translate(-52px, 0);
   }
 }

@@ -69,7 +69,7 @@ function riverside() {
       ${many(12, (i) => g(-2450 + i * 435, 0, path("M-40 135V98Q98 110 187 10Q216-24 288 28T490 70V135Z", "#397c84")))}
       ${many(9, (i) => use("temple", -2100 + i * 512, 22))}
     </g>
-    ${rect(-4000, 116, 8000, 2000, paint("river"))}
+    ${rect(-4000, 116, 8000, 2000, paint("water"))}
     <g id="sun-glitter">${many(23, (i) => rect(312 + Math.sin(i * 33) * 70, 221 + 19 * i, 143 - i * 5, 7 - i * 0.22, "#ffdd8b83", 4))}</g>
     <g id="river">${line(
       many(76, (i) => `M${-2660 + i * 76} ${237 + ((i * 79) % 440)}h${40 + (i % 5) * 15}`),
@@ -146,7 +146,9 @@ function truck() {
   </g>`;
 }
 function shutter() {
-  return `<clipPath id="door"><rect id="door-edge" x="-415" y="-451" width="600" height="260"/></clipPath>
+  // The reveal starts with no painted area. A translated full-size clip
+  // used to leave two pixels of the door visible even outside the truck.
+  return `<clipPath id="door"><rect id="door-edge" x="-415" y="-200" width="600" height="0"/></clipPath>
   <g id="shutter" clip-path="url(#door)">
     ${rect(-406, -193, 584, 248, paint("livery"), 7)}
     ${line(

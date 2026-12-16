@@ -20,10 +20,11 @@ const fade = (target, at, len = 2) => tween(target, at, len, { autoAlpha: 0 });
 
 // Captions follow the playhead, but complete their own short transition
 // even if scrolling stops exactly on a scene boundary.
-const cues = [0, 7, 19, 30.1, 45, 61.5, 72, 82, 91.6];
+const cues = [0, 5, 19, 30.1, 45, 61.5, 72, 82, 91.6];
 let activeCaption = -1;
 function showCaption(time) {
-  const next = cues.findLastIndex((start) => time >= start);
+  let next = cues.length - 1;
+  while (next > 0 && time < cues[next]) next--;
   if (next === activeCaption) return;
   captions[activeCaption]?.classList.remove("reading");
   captions[next].classList.add("reading");
@@ -57,7 +58,8 @@ function lightAndFrame() {
 }
 
 function moveCargo({ id, floor: [x, y], bay: [cx, cy], order }) {
-  const pack = 5 + [2, 4, 0, 3, 1, 6, 5][id] * 1.2;
+  // Lift the first item on the very first scroll, then work across the room.
+  const pack = [4.2, 8.5, 2, 6.4, 10.5, 0, 12.2][id];
   const unpack = 71.3 + (6 - id) * 0.95;
   const load = 34 + order * 0.83;
   const unload = 63 + (6 - order) * 0.8;
@@ -71,7 +73,7 @@ function moveCargo({ id, floor: [x, y], bay: [cx, cy], order }) {
   init(box + " .lid", { ...foot, scaleY: 0 });
   init(box + " .tape", { transformOrigin: "50% 0%", scaleY: 0 });
   // Open the back flap first, then fold the front over the lowered item.
-  tween(item, pack, 1.8, { y: -68, scale: 0.86, rotation: id % 2 ? 3 : -3 });
+  tween(item, pack, 1.8, { y: -68, scale: 0.86, rotation: id % 2 ? 3 : -3 }, "power1.out");
   tween(opening, pack + 0.35, 1.75, { scaleY: 1, autoAlpha: 1 });
   tween(item, pack + 1.8, 2, { y: -4, rotation: 0, scale: 0.3, autoAlpha: 0 });
   tween(box, pack + 1.45, 2.15, { scaleY: 1, autoAlpha: 1 });
@@ -111,7 +113,6 @@ function rooms() {
   tween("#interior", 60, 0.1, { x: 350 });
   tween("#interior", 69, 5, { x: 0, opacity: 1 });
   tween(contents, 81, 2.5, { opacity: 0 });
-  tween(contents, 89, 3, { opacity: 0 });
   tween("#origin .birds", 0, 18, { x: 83, y: -16 }, "none");
   tween("#destination .birds", 71, 12, { x: 81, y: -12 }, "none");
   tween(".minute", 1, 17, { rotation: 95, svgOrigin: "0 0" }, "none");
@@ -120,7 +121,7 @@ function rooms() {
 }
 function road() {
   init("#route", { autoAlpha: 0 });
-  init("#door-edge", { attr: { y: -451 } });
+  init("#shutter", { visibility: "hidden" });
   init("#van", { x: 1370, autoAlpha: 0 });
   init(".tyre", center);
   appear("#route", 30, 6);
@@ -132,8 +133,10 @@ function road() {
   tween("#yard", 59, 3.5, { x: 0, autoAlpha: 1 });
   appear("#van", 30, 2);
   tween("#van", 30, 5, { x: 0 });
-  tween("#door-edge", 42, 2.4, { attr: { y: -200 } });
-  tween("#door-edge", 62, 2.4, { attr: { y: -451 } });
+  t.set("#shutter", { visibility: "visible" }, 42);
+  tween("#door-edge", 42, 2.4, { attr: { height: 260 } });
+  tween("#door-edge", 62, 2.4, { attr: { height: 0 } });
+  t.set("#shutter", { visibility: "hidden" }, 64.4);
   tween("#van", 69, 5, { x: 1610 });
   fade("#van", 72, 2);
   tween(".tyre", 30, 5, { rotation: -1450 });
@@ -190,20 +193,29 @@ function paperwork() {
 function thankYou() {
   init("#thanks", { svgOrigin: "0 0", scale: 0.76, autoAlpha: 0, y: -28 });
   init("#grip", { svgOrigin: "0 0" });
-  init("#leftArm,#hold", { x: -256, y: -35, rotation: 4, svgOrigin: "0 0" });
-  init("#thumb", { rotation: -22, svgOrigin: "-145 -92" });
-  init(".curled", { scaleY: 0, scaleX: 0.65, transformOrigin: "50% 85%", autoAlpha: 0 });
-  init("#rightArm", { x: 290, y: -45, rotation: -5, svgOrigin: "0 0" });
+  init("#leftArm,#far-thumb", { x: -295, y: -22, rotation: 1, svgOrigin: "0 0" });
+  init("#knuckle-shading", { autoAlpha: 0 });
+  init("#thumb", { rotation: 21, svgOrigin: "184 -141" });
+  init(".curled", { scaleY: 0.25, scaleX: 0.75, transformOrigin: "50% 0%", autoAlpha: 0 });
+  init("#rightArm,#hold", { x: 290, y: -24, rotation: -2, svgOrigin: "0 0" });
   init("#sparkles,#trust", { autoAlpha: 0 });
   init("#trust", { ...center, scale: 1.85 });
   appear("#thanks", 90.8, 2);
   tween("#thanks", 91, 3.4, { scale: 0.94 });
-  tween("#leftArm,#rightArm,#hold", 91, 3, { x: 0, y: 0, rotation: 0 });
-  tween("#reaching", 92.25, 1.25, { scaleX: 0.42, transformOrigin: "0% 50%" });
-  fade("#reaching", 92.9, 0.6);
-  tween("#far-thumb", 92.4, 1.45, { rotation: -25, y: 10, svgOrigin: "92 -92" });
-  tween("#thumb", 92.55, 1.6, { rotation: 0 });
-  tween(".curled", 93, 0.75, { autoAlpha: 1, scaleX: 1, scaleY: 1, stagger: 0.085 }, "power2.out");
+  tween("#leftArm,#rightArm,#far-thumb,#hold", 91, 3.2, { x: 0, y: 0, rotation: 0 });
+  fade("#far-thumb", 92.55, 0.85);
+  fade("#reaching", 92.75, 0.85);
+  tween("#knuckle-shape", 92.2, 1.95, { attr: { d: knuckles.closed[0] } });
+  tween("#bends", 92.2, 1.95, { attr: { d: knuckles.closed[1] } });
+  appear("#knuckle-shading", 93.45, 0.7);
+  tween("#thumb", 92.4, 1.8, { rotation: 0 });
+  tween(
+    ".curled",
+    93.1,
+    0.83,
+    { autoAlpha: 1, scaleX: 1, scaleY: 1, stagger: 0.075 },
+    "power2.out",
+  );
   tween("#grip", 94, 1.1, { rotation: 2, y: 21 });
   tween("#grip", 95.1, 1.2, { rotation: -2, y: -13 });
   tween("#grip", 96.3, 1.3, { rotation: 0, y: 0 });
@@ -215,48 +227,70 @@ function thankYou() {
   t.to({}, { duration: 2 }, 98);
 }
 
-// Scroll handlers only sample the scroll offset. Re-measure when layout
-// changes and stop rendering as soon as the timeline reaches its target.
-let target = 0,
-  current = 0,
-  raf = 0,
-  last = 0,
-  topY = 0,
-  travel = 1;
-function draw(now) {
-  // The first RAF timestamp is the start of the refresh, which may be
-  // earlier than the scroll event in that same refresh. Never step back.
-  const elapsed = Math.max(0, Math.min(64, now - last));
-  last = now;
-  current += (target - current) * (1 - Math.exp(-elapsed / 110));
-  if (Math.abs(target - current) < 0.01) current = target;
-  t.time(current);
-  showCaption(current);
-  raf = current === target ? 0 : requestAnimationFrame(draw);
-}
-function update() {
-  const distance = scrollY - topY;
-  target = Math.max(0, Math.min(100, (100 * distance) / travel));
-  // An anchor jump to a different section needs no offscreen catch-up.
-  if (target !== current && (distance < -innerHeight || distance > travel + innerHeight)) {
-    cancelAnimationFrame(raf);
-    raf = 0;
-    current = target;
-    t.time(current);
-    showCaption(current);
-    return;
+// Native scroll position is the source of truth, including on a restored
+// page. Only ease small changes. Avoid replaying a backlog after a tab
+// switch, a large jump, or a slow frame.
+function trackScroll() {
+  let topY, travel, current, last;
+  let raf = null;
+  function position() {
+    return Math.max(0, Math.min(100, (100 * (scrollY - topY)) / travel));
   }
-  if (!raf && target !== current) {
-    last = performance.now();
+  function render(time) {
+    if (time === current) return;
+    t.time(time);
+    showCaption(time);
+    current = time;
+  }
+  function draw(now) {
+    raf = null;
+    const elapsed = Math.max(0, now - last);
+    last = now;
+    const target = position();
+    const delta = target - current;
+    if (Math.abs(delta) < 0.015 || Math.abs(delta) > 15 || elapsed > 200) {
+      render(target);
+      return;
+    }
+    render(current + delta * (1 - Math.exp(-elapsed / 95)));
     raf = requestAnimationFrame(draw);
   }
+  function schedule() {
+    if (position() === current) return;
+    const now = performance.now();
+    if (raf !== null) {
+      if (now - last < 200) return;
+      // A suspended or discarded frame must not block the next scroll.
+      cancelAnimationFrame(raf);
+    }
+    last = now;
+    raf = requestAnimationFrame(draw);
+  }
+  function measure() {
+    if (raf !== null) cancelAnimationFrame(raf);
+    raf = null;
+    const bounds = root.getBoundingClientRect();
+    topY = bounds.top + scrollY;
+    travel = Math.max(1, bounds.height - stage.offsetHeight);
+    render(position());
+  }
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("scrollend", schedule);
+  addEventListener("resize", measure);
+  addEventListener("pageshow", measure);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) measure();
+  });
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    observer.observe(stage);
+    observer.observe(document.querySelector(".hero"));
+  }
+  document.fonts.ready.then(measure);
+  measure();
 }
-function measure() {
-  const bounds = root.getBoundingClientRect();
-  topY = bounds.top + scrollY;
-  travel = Math.max(1, bounds.height - stage.offsetHeight);
-  update();
-}
+
 // Let the browser paint the title card and respond to input between
 // separate groups of SVG measurements. Nothing waits for a network event.
 const giveBrowserTime = () =>
@@ -272,17 +306,17 @@ async function start() {
   await giveBrowserTime();
   paperwork();
   thankYou();
-  root.classList.replace("building", "drawn");
-  if (window.ResizeObserver) {
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    observer.observe(document.querySelector(".hero"));
+  // If a visitor has already skipped down the page on a slow connection,
+  // leave their place intact until they scroll back up to the story.
+  function activate() {
+    if (root.getBoundingClientRect().bottom < 0) return;
+    removeEventListener("scroll", activate);
+    root.classList.remove("building");
+    root.classList.add("live", "drawn");
+    trackScroll();
   }
-  addEventListener("scroll", update, { passive: true });
-  addEventListener("resize", measure);
-  addEventListener("pageshow", measure);
-  document.fonts.ready.then(measure);
-  measure();
+  addEventListener("scroll", activate, { passive: true });
+  activate();
 }
 start().catch((error) => {
   root.classList.remove("building", "live", "drawn");
