@@ -381,6 +381,19 @@ function gtag() {
 }
 
 preparePage();
+
+// The pinned story spans many screens. Fetch the next small batch while
+// it plays, instead of starting all five downloads as the visitor exits.
+const choices = document.querySelector("#after-move + .choices");
+if (choices && "IntersectionObserver" in window && !navigator.connection?.saveData) {
+  const upcoming = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    upcoming.disconnect();
+    for (const image of document.querySelectorAll(".choices img, .prints img"))
+      image.loading = "eager";
+  }, { rootMargin: "0px 0px " + innerHeight * 8 + "px 0px" });
+  upcoming.observe(choices);
+}
 setupMenu();
 setupScrollEffects();
 document.querySelectorAll(".packing-list").forEach(setupChecklist);

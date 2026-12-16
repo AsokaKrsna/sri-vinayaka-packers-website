@@ -58,3 +58,9 @@ After re-encoding the masters, run `sh studio/compact.sh` (requires SVT-AV1) and
 The timeline in `studio/story.h` runs for 12 story units at 36 source frames per unit. The camera holds focus on the main action. The inventory sheet has a separate fixed camera. The renderer in `studio/plates.cpp` saves colour and coverage together so fine edges stay aligned. Its widest and tallest frames include extra scenery for different aspect ratios. The command `/tmp/plates set 4 1 150` renders frame 150 with four lighting samples at full resolution. Use `list` for an inventory shot.
 
 The compositor in `studio/motion.cjs` positions these frames and the captions for each cut. After editing the captions, run `node motion.cjs wide && sh encode.sh wide && sh frames.sh wide && sh standby.sh wide` from the studio directory to rebuild just the desktop video, opening image and backup frames from the saved frames. Replace `wide` with `portrait`, `square` or `cinema` for the other layouts. Edit the inventory artwork in `labels.py`. Font licences are in `assets/fonts/`.
+
+## SVG preview
+
+The dev branch and the Pages preview under `/dev/` use a separate scroll-driven illustration. GSAP 3.13.0 is vendored from the npm distribution with its license header. The art and timeline are in `assets/js/story.js`. The geometry is generated once, then the timeline tracks native scroll position. No film or frame sheets are requested by the preview. The production player remains available for comparison.
+
+Run `CHROMIUM_PATH=/usr/bin/chromium node tests/vector.cjs http://127.0.0.1:3000/dev/` on the published tree or use the root URL on the dev branch.
