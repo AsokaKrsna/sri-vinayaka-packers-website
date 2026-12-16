@@ -13,6 +13,13 @@
     ({ media, dataset }) => ({ query: matchMedia(media), path: dataset.film }),
   );
   const halfFrame = 1 / 60; // The two cuts run at 30 fps.
+  // Match touch phones in either orientation, including landscape video.
+  const phone = matchMedia(
+    "(pointer: coarse) and (hover: none) and (max-width: 600px), " +
+      "(pointer: coarse) and (hover: none) and (max-height: 600px) and (max-width: 1000px)",
+  );
+  const glideSeconds = 0.21;
+  const minGlideRate = 0.2;
   let target = 0;
   let backwards = false;
   let selected;
@@ -22,6 +29,7 @@
   let deadline;
   let retrying = false;
   let startedAt = 0;
+  let lastRateTime = -1;
   let loaded = false;
   let blocked = false;
   let tick = 0;
@@ -44,6 +52,7 @@
   let outage;
   let playing;
   let progress = 0;
+  let lastStep = 0;
 
   function discard(index) {
     const image = sheets.get(index);
@@ -240,6 +249,12 @@
     story.classList.toggle("handover", position() >= film.duration / 2 - 0.23);
   }
 
+  // Give a slow drag room to continue between touch samples. Starting
+  // still needs half a frame so tiny finger movements don't restart play.
+  function stopTolerance() {
+    return phone.matches && !film.paused ? halfFrame / 3 : halfFrame;
+  }
+
   function follow() {
     tick = 0;
     if (!loaded || usingFrames || document.hidden) return;
@@ -249,7 +264,7 @@
     if (blocked) return scrub();
 
     const remaining = (backwards ? -1 : 1) * (target - position());
-    if (remaining <= halfFrame) return pause();
+    if (remaining <= stopTolerance()) return pause();
 
     // Let a fast swipe finish the handshake before the link enters.
     // A slow connection or a paused video should never hide the link.
@@ -267,13 +282,26 @@
     const now = performance.now();
     if (film.paused) startedAt = now;
     const ramp = Math.min(1, (now - startedAt) / 350);
-    // Ease through the last two frames so a delayed paint is less likely
-    // to carry the video past the requested pose on a busy phone.
+    // On phones, let the media clock close a fraction of the remaining
+    // distance each second. It coasts to the finger's stop without adding
+    // any page scroll or a second delay on top of native momentum.
     const speed = Math.min(
       0.45 + 0.85 * ramp,
-      Math.max(0.3, Math.sqrt(1.3 * remaining), 1.5 * remaining),
+      phone.matches
+        ? Math.max(minGlideRate, remaining / glideSeconds)
+        : Math.max(0.3, Math.sqrt(1.3 * remaining), 1.5 * remaining),
     );
-    if (Math.abs(film.playbackRate - speed) > 0.04) film.playbackRate = speed;
+    // Let the decoder present a frame between rate changes. Retiming
+    // several times inside one frame can cause Chrome to drop that frame.
+    if (
+      Math.abs(film.playbackRate - speed) > 0.04 &&
+      (!phone.matches ||
+        film.paused ||
+        Math.abs(film.currentTime - lastRateTime) >= 2 * halfFrame)
+    ) {
+      film.playbackRate = speed;
+      lastRateTime = film.currentTime;
+    }
     if (film.paused && !playing) {
       const attempt = film.play();
       playing = attempt;
@@ -403,8 +431,8 @@
     usingFrames = false;
     story.classList.add("moving");
     // A late load, rotation or restored tab can start inside the story.
-    // Pick up the visitor's actual position without changing their scroll.
-    progress = fractionAt(story.getBoundingClientRect().top);
+    // Join an in-progress glide at the pose already visible on the canvas.
+    if (!lastStep) progress = fractionAt(story.getBoundingClientRect().top);
     target = destination(progress);
     if (Math.abs(film.currentTime - target) > halfFrame)
       film.currentTime = target;
@@ -424,6 +452,35 @@
     return halfFrame + progress * (film.duration / 2 - 2 * halfFrame);
   }
 
+  // During buffering or when play() is blocked there is no running clock.
+  // Ease these discrete frames by elapsed time, even after scroll events
+  // stop. Skip distant jumps (e.g. history restoration) and offscreen work.
+  function frameProgress(goal, visible) {
+    const gap = goal - progress;
+    if (
+      visible &&
+      phone.matches &&
+      (usingFrames || !loaded || blocked) &&
+      gap !== 0 &&
+      Math.abs(gap) < 0.12
+    ) {
+      const now = performance.now();
+      const elapsed = lastStep ? (now - lastStep) / 1000 : 1 / 60;
+      const duration = 216 / 15; // 216 backup poses at 15 fps
+      const step = Math.max(
+        Math.abs(gap) * (1 - Math.exp(-elapsed / glideSeconds)),
+        (minGlideRate * elapsed) / duration,
+      );
+      if (step < Math.abs(gap)) {
+        lastStep = now;
+        schedule();
+        return progress + Math.sign(gap) * step;
+      }
+    }
+    lastStep = 0;
+    return goal;
+  }
+
   function update() {
     pending = false;
     if (document.hidden) return pause();
@@ -439,7 +496,7 @@
       else return;
     }
     // Always read the latest scroll position, including during a seek.
-    progress = fractionAt(top);
+    progress = frameProgress(fractionAt(top), visible);
     if (usingFrames || !loaded) {
       if (visible && (usingFrames || progress > 0 || pose !== -1)) showFrames();
       return;
@@ -467,7 +524,7 @@
     const passed = backwards ? here <= next : here >= next;
     const continuing = backwards ? next <= target : next >= target;
     target = next;
-    if ((passed && continuing) || Math.abs(target - here) <= halfFrame)
+    if ((passed && continuing) || Math.abs(target - here) <= stopTolerance())
       return pause();
 
     // The second half contains the same camera path in reverse order. A
