@@ -255,10 +255,11 @@ async function check(browser, width, height, cut) {
   });
 
   for (const pixels of [420, -320]) {
-    const before = await page.evaluate(() => {
+    const {before, startTime} = await page.evaluate(() => {
       window.frames.length = 0;
       window.seeks = 0;
-      return scrollY;
+      const video = document.querySelector(".journey video");
+      return {before: scrollY, startTime: Math.min(video.currentTime, video.duration - video.currentTime)};
     });
     // Early reverse uses local frame seeks until the mirrored track arrives.
     const localReverse = pixels < 0 && await film.evaluate(
@@ -274,7 +275,8 @@ async function check(browser, width, height, cut) {
         const expected = 1/60 - scene.getBoundingClientRect().top / distance *
           0.91 * (video.duration / 2 - 1/30);
         return window.frames.length >= 5 && video.paused && !video.seeking &&
-          Math.abs(window.frames.at(-1) - expected) < 0.075;
+          Math.abs(Math.min(video.currentTime, video.duration - video.currentTime) - expected) < 0.035 &&
+          Math.abs(window.frames.at(-1) - expected) < 0.045;
       },
       null,
       { timeout: 7000 },
@@ -286,7 +288,7 @@ async function check(browser, width, height, cut) {
     }));
     assert(Math.abs(offset - before - pixels) <= 1, "page scroll intercepted");
     assert(
-      Math.sign(pixels) * (frames.at(-1) - frames[0]) > 0.3,
+      Math.sign(pixels) * (frames.at(-1) - startTime) > 0.3,
       "wrong film direction",
     );
     if (pixels === 420) {
