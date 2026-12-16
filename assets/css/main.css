@@ -639,21 +639,6 @@ em {
   gap: clamp(22px, 2.5vw, 44px);
   flex-wrap: wrap;
 }
-.hero-trust .icon {
-  --dx: 0px;
-  --dy: 110%;
-  width: 1em;
-  height: 1em;
-  vertical-align: -0.15em;
-}
-.hero-trust {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 1.65em;
-  font-size: clamp(14px, 1.1vw, 17px);
-  margin-top: 26px;
-}
 .art {
   position: relative;
   aspect-ratio: 1;
@@ -971,7 +956,6 @@ textarea {
     font-size: min(16vw, 104px);
   }
   .location,
-  .hero-trust,
   .actions {
     justify-content: center;
   }
@@ -1055,10 +1039,6 @@ textarea {
   }
   .hero h1 {
     font-size: 17vw;
-  }
-  .hero-trust {
-    font-size: clamp(12px, 3.55vw, 15px);
-    margin-top: 22px;
   }
   .hero .lead {
     font-size: 17px;
