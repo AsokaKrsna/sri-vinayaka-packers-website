@@ -839,10 +839,23 @@ article:target h3,
   padding: 56px 0;
 }
 .proof strong {
+  position: relative;
   display: block;
   font-size: clamp(39px, 5.5vw, 86px);
   color: var(--blue);
   margin-bottom: 10px;
+}
+.proof strong:has(> span) {
+  color: transparent;
+}
+.proof strong > span {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .end {
   text-align: center;

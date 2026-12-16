@@ -223,6 +223,46 @@ function setupScrollEffects() {
   }
 }
 
+function setupCounters() {
+  const row = document.querySelector(".proof");
+  if (!row || !window.IntersectionObserver || !CSS.supports("selector(:has(*))")) return;
+
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+
+    // Keep the original figures in place for layout and screen readers.
+    const format = new Intl.NumberFormat("en-IN");
+    const counters = Array.from(row.querySelectorAll("strong"), (label) => {
+      const total = Number(label.textContent.replace(/[, +]/g, ""));
+      const display = document.createElement("span");
+      display.setAttribute("aria-hidden", "true");
+      label.append(display);
+      return { display, total };
+    });
+
+    const start = performance.now();
+    function tick(now) {
+      let running = false;
+      counters.forEach(({ display, total }, index) => {
+        if (!display.isConnected) return;
+        const progress = Math.max(0, (now - start - index * 120) / 1800);
+        if (progress >= 1) {
+          display.remove();
+          return;
+        }
+        const eased = progress * progress * (3 - 2 * progress);
+        const value = format.format(Math.floor(total * eased)) + "+";
+        if (display.textContent !== value) display.textContent = value;
+        running = true;
+      });
+      if (running) requestAnimationFrame(tick);
+    }
+    tick(start);
+  });
+  observer.observe(row);
+}
+
 function setupChecklist(checklist) {
   const tasks = [...checklist.querySelectorAll("input")];
   const update = () => {
@@ -396,6 +436,7 @@ preparePage();
 
 setupMenu();
 setupScrollEffects();
+setupCounters();
 document.querySelectorAll(".packing-list").forEach(setupChecklist);
 document.querySelectorAll("#estimate").forEach(setupEstimate);
 prepareReviews(document.currentScript?.dataset.reviews);
