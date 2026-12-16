@@ -48,7 +48,7 @@
     />
     <link rel="stylesheet" href="assets/css/main.css?v=13" />
     <link rel="preload" href="assets/js/main.js?v=14" as="script" />
-    <link rel="preload" as="script" id="film-script" href="assets/js/journey.js?v=11" />
+    <link rel="preload" as="script" id="film-script" href="assets/js/journey.js?v=12" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -749,20 +749,11 @@
             document.dispatchEvent(new Event("skipfilm"));
             scene.scrollIntoView();
           });
-          // A fast scroll can beat even a preloaded script. Keep this visit
-          // in pictures if the visitor has already reached the story.
-          function checkEntry() {
-            if (scene.dataset.started || scene.classList.contains("in-pictures"))
-              return removeEventListener("scroll", checkEntry);
-            if (!location.hash && scene.getBoundingClientRect().top <= 0)
-              showPictures();
-          }
-          addEventListener("scroll", checkEntry, { passive: true });
           const url = new URL(document.getElementById("film-script").href);
           scene.classList.add("cinematic");
           function start(retry) {
             const script = document.createElement("script");
-            let timer = setTimeout(checkStart, retry ? 2500 : 1200);
+            let timer = setTimeout(checkStart, retry ? 10000 : 4000);
             function checkStart() {
               if (!timer) return;
               clearTimeout(timer);

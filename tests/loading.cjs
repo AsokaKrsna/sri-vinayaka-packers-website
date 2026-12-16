@@ -197,23 +197,40 @@ const waitForPage = (page) =>
       },
     );
 
-    await run(
-      browser,
-      async function earlyEntry(page) {
-        await page.goto(home, { waitUntil: "domcontentloaded" });
-        await page.locator(".journey").evaluate((el) => el.scrollIntoView({behavior: "instant"}));
-        await page.locator(".journey.in-pictures").waitFor({ timeout: 2000 });
-        assert.equal(await page.locator(".picture-scene").count(), 8);
-        await page.locator(".picture-ending .move-quote").click();
-        await page.locator("#estimate").waitFor();
-      },
-      async (route, url) => {
-        if (url.pathname.endsWith(".mp4")) {
-          await route.request().frame().page().waitForEvent("close");
-          return true;
-        }
-      },
-    );
+    for (const asset of ["journey.js", ".mp4"]) {
+      let resume;
+      const held = new Promise((resolve) => { resume = resolve; });
+      await run(
+        browser,
+        async function earlyEntry(page) {
+          await page.goto(home, { waitUntil: "domcontentloaded" });
+          const scene = page.locator(".journey.cinematic");
+          const height = await scene.evaluate((el) => {
+            el.scrollIntoView({ behavior: "instant" });
+            scrollBy(0, 680);
+            return el.offsetHeight;
+          });
+          if (asset === ".mp4")
+            await page.locator(".move-backup").waitFor({ timeout: 3000 });
+          else await page.waitForTimeout(300);
+          assert.equal(await page.locator(".journey.in-pictures").count(), 0);
+          resume();
+          await waitForMotion(page);
+          await page.waitForFunction(() => {
+            const v = document.querySelector("video");
+            return v.currentTime > 0.8 && v.currentTime < 1.2 && !v.seeking;
+          }, null, { timeout: 4500 });
+          assert.equal(await scene.evaluate((el) => el.offsetHeight), height);
+          await page.evaluate(() => scrollBy(0, 500));
+          await page.waitForFunction(() => document.querySelector("video").currentTime > 1.5,
+            null, { timeout: 4000 });
+          assert(await page.locator(".move-backup").isHidden());
+        },
+        async (_, url) => {
+          if (url.pathname.endsWith(asset)) await held;
+        },
+      );
+    }
 
     let finish;
     const wait = new Promise((resolve) => { finish = resolve; });
