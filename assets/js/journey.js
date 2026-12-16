@@ -34,7 +34,6 @@
     !fastTransfer &&
     (connection?.downlink <= 4 || /[23]g/.test(connection?.effectiveType)) &&
     film.canPlayType('video/mp4; codecs="av01.0.08M.08"');
-  const meter = document.querySelector(".loader-delay progress");
   let target = 0;
   let backwards = false;
   let rewindAt = 0;
@@ -77,28 +76,24 @@
   function prepared() {
     if (story.hasAttribute("data-prepared")) return;
     clearTimeout(inactivity);
-    if (meter) meter.value = 100;
     story.dataset.prepared = "true";
-    story.dispatchEvent(new Event("journeyready"));
   }
 
-  function loading(fraction) {
+  function loading() {
     if (!warm || story.hasAttribute("data-prepared") || skipped) return;
     clearTimeout(inactivity);
-    // Slow transfers can keep going. A broken connection must never
-    // strand a visitor behind the loader.
+    // Stop a dead transfer without affecting the hero or contact links.
     inactivity = setTimeout(switchToPictures, 15000);
-    if (meter && fraction > 0) meter.value = Math.min(99, fraction * 100);
   }
 
   function buffered() {
     if (!loaded || story.hasAttribute("data-prepared")) return;
-    // The second half mirrors the first. All forward scenes, including
-    // the handover, must be available before the loader lifts.
-    const end = film.duration / 2;
+    // Fast streams can keep buffering during playback. On slow links
+    // favour the captioned story unless all forward frames are available.
+    const end = fastTransfer || connection?.downlink > 6 ? 2 : film.duration / 2;
     const through = film.buffered.length ? film.buffered.end(0) : 0;
     if (through > lastBuffered) {
-      loading(through / end);
+      loading();
       lastBuffered = through;
     }
     if (
@@ -400,15 +395,12 @@
     let data;
     if (warm && response.body && !story.hasAttribute("data-prepared")) {
       const reader = response.body.getReader();
-      const total = Number(response.headers.get("Content-Length"));
       const parts = [];
-      let bytes = 0;
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        bytes += value.byteLength;
         parts.push(value);
-        loading(total ? bytes / total : 0);
+        loading();
       }
       data = new Blob(parts, { type: "video/mp4" });
     } else data = await response.blob();
@@ -453,7 +445,7 @@
     schedule();
     request = new AbortController();
     const { signal } = request;
-    if (warm && !story.hasAttribute("data-prepared")) loading(0);
+    if (warm && !story.hasAttribute("data-prepared")) loading();
     else deadline = setTimeout(recover, retry ? 30000 : 12000);
     try {
       const src = await source(path, retry, signal);
@@ -604,6 +596,9 @@
     if (!story.classList.contains("cinematic")) return;
     const { top, bottom } = story.getBoundingClientRect();
     const visible = top < innerHeight && bottom > 0;
+    // Decide once at entry. Never replace a story someone is reading.
+    if (warm && top <= 1 && visible && !story.hasAttribute("data-prepared"))
+      return switchToPictures();
     if (!requested) {
       if (
         location.hash === "#services" ||

@@ -29,7 +29,7 @@ async function run(browser, test, handle, options = {}) {
 const waitForMotion = (page) =>
   page.locator(".journey.moving").waitFor({ timeout: 6000 });
 const waitForPage = (page) =>
-  page.locator(".site-loader").waitFor({ state: "hidden", timeout: 5300 });
+  page.locator(".hero .button").waitFor({ timeout: 5300 });
 
 (async () => {
   const browser = await chromium.launch({
@@ -49,8 +49,8 @@ const waitForPage = (page) =>
           await waitForMotion(page);
           // The old timer exposed a blank hero at 1.4 seconds.
           await page.waitForTimeout(1550);
-          assert(await page.locator("html.preparing").count());
-          for (const selector of [".loader-mascot", ".box", "header .logo"]) {
+          assert(await page.locator(".hero .button").isVisible());
+          for (const selector of [".box", "header .logo"]) {
             assert(
               await page.locator(selector).evaluate(
                 (img) => img.currentSrc.startsWith("data:image/") && img.naturalWidth > 0,
@@ -61,10 +61,7 @@ const waitForPage = (page) =>
           releaseMascot();
         }
         await waitForPage(page);
-        assert.equal(
-          await page.locator(".box").evaluate((img) => img.naturalWidth),
-          1047,
-        );
+        await page.waitForFunction(() => document.querySelector(".box").naturalWidth === 1047);
       },
       async (_, url) => {
         if (url.pathname.endsWith("box.webp")) await mascot;
@@ -81,11 +78,10 @@ const waitForPage = (page) =>
       async function patientOpening(page) {
         try {
           await page.goto(home, { waitUntil: "domcontentloaded" });
-          await page.locator(".loader-delay").waitFor({ timeout: 5000 });
-          await page.mouse.wheel(0, 900);
-          await page.waitForTimeout(1700);
-          assert(await page.locator(".site-loader").isVisible());
-          assert.equal(await page.evaluate(() => scrollY), 0);
+          await page.locator(".hero .button").click({ trial: true, timeout: 1500 });
+          await page.locator(".call").click({ trial: true, timeout: 1500 });
+          await page.evaluate(() => scrollBy(0, 90));
+          assert(await page.evaluate(() => scrollY > 0));
           assert(
             await page.locator(".box").evaluate((img) => img.naturalWidth >= 400),
           );
@@ -196,6 +192,24 @@ const waitForPage = (page) =>
         if (url.pathname.endsWith("reviews.js")) await held;
         if (url.pathname.endsWith("journey.js") && ++scripts === 1) {
           await route.abort();
+          return true;
+        }
+      },
+    );
+
+    await run(
+      browser,
+      async function earlyEntry(page) {
+        await page.goto(home, { waitUntil: "domcontentloaded" });
+        await page.locator(".journey").evaluate((el) => el.scrollIntoView({behavior: "instant"}));
+        await page.locator(".journey.in-pictures").waitFor({ timeout: 2000 });
+        assert.equal(await page.locator(".picture-scene").count(), 8);
+        await page.locator(".picture-ending .move-quote").click();
+        await page.locator("#estimate").waitFor();
+      },
+      async (route, url) => {
+        if (url.pathname.endsWith(".mp4")) {
+          await route.request().frame().page().waitForEvent("close");
           return true;
         }
       },
@@ -341,7 +355,7 @@ const waitForPage = (page) =>
             );
         });
         await page.goto(home, { waitUntil: "domcontentloaded" });
-        await page.locator(".site-loader").waitFor();
+        await page.locator(".journey[data-started]").waitFor();
         const scene = page.locator(".journey");
         const height = await scene.evaluate((s) => s.offsetHeight);
         assert(height > 8440);
@@ -399,14 +413,15 @@ const waitForPage = (page) =>
           () => document.querySelector("footer .logo").naturalWidth > 0,
         );
         const paths = await page
-          .locator(".logo, .box, .loader-mascot, .move-still")
+          .locator(".logo, .box, .move-still")
           .evaluateAll((images) =>
             images.map((img) => {
               if (!img.naturalWidth) throw Error(img.src);
               return new URL(img.currentSrc).pathname.split("/").pop();
             }),
           );
-        assert(paths.includes("box.png") && paths.includes("opening.webp"));
+        assert(paths.includes("opening.webp"));
+        await page.waitForFunction(() => document.querySelector(".box").src.endsWith("box.png"));
         assert(paths.includes("vinayaka.png"));
         assert(
           await page.locator("header .logo").evaluate((img) =>
