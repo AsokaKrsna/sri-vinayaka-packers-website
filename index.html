@@ -47,8 +47,10 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/main.css?v=13" />
-    <link rel="preload" href="assets/js/main.js?v=14" as="script" />
-    <link rel="preload" as="script" id="film-script" href="assets/js/journey.js?v=12" />
+    <link rel="preload" href="assets/js/main.js?v=15" as="script" />
+    <link rel="stylesheet" href="assets/css/story.css" />
+    <script defer src="assets/js/gsap.min.js"></script>
+    <script defer src="assets/js/story.js"></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -289,7 +291,7 @@
     </script>
     <script
       defer
-      src="assets/js/main.js?v=14"
+      src="assets/js/main.js?v=15"
       data-analytics="G-7HK8FTK888"
       data-reviews="assets/js/reviews.js?v=4"
     ></script>
@@ -434,7 +436,7 @@
                 <path d="M12 3v17m-7-7 7 7 7-7" /></svg
             ></a>
             <a class="inline" href="#reviews">Read reviews</a>
-            <button class="skip-film" type="button">Proceed with limited motion</button>
+            <a class="inline" href="#after-move">Skip animation</a>
           </p>
         </div>
         <div class="art" aria-hidden="true">
@@ -513,136 +515,23 @@
           </div>
         </div>
       </div>
-      <section class="journey" id="services" aria-labelledby="move-title">
-        <div class="move-frame">
-          <h2 id="move-title">How we pack and deliver your goods</h2>
-          <picture>
-            <source
-              media="(max-aspect-ratio: 7/10)"
-              srcset="assets/film/move-portrait.webp?v=8"
-              data-film="assets/film/move-portrait.mp4?v=9"
-            />
-            <source
-              media="(min-aspect-ratio: 48/25)"
-              srcset="assets/film/move-cinema.webp?v=8"
-              data-film="assets/film/move-cinema.mp4?v=9"
-            />
-            <source
-              media="(min-aspect-ratio: 13/10)"
-              srcset="assets/film/move-wide.webp?v=8"
-              data-film="assets/film/move-wide.mp4?v=9"
-            />
-            <source
-              media="all"
-              srcset="assets/film/move-square.webp?v=8"
-              data-film="assets/film/move-square.mp4?v=9"
-            />
-            <img
-              class="move-still"
-            fetchpriority="high"
-              src="assets/film/opening.webp"
-              alt="Sri Vinayaka has 18+ years of experience and has served 3,000+ customers. We pack each item as if it were our own. We list, check and seal your goods, then do the heavy lifting. Across town or across India, we keep your goods safe all the way to your door. We unpack and set up each room, then check the list with you."
-              width="1104"
-              height="621"
-            />
-          </picture>
-          <video
-            muted
-            playsinline
-            disablepictureinpicture
-            preload="auto"
-            aria-hidden="true"
-          ></video>
-          <svg
-            class="trust-mark"
-            viewBox="0 0 240 240"
-            aria-hidden="true"
-            fill="currentColor"
-            text-anchor="middle"
-          >
-            <defs>
-              <path id="upper" d="M39 120a81 81 0 1 1 162 0" />
-              <path id="lower" d="M24 120a96 96 0 0 0 192 0" />
-              <path
-                id="seal-star"
-                d="M0-9 2.4-2.8 9-2.8 3.6 1.3 5.7 8 0 4-5.7 8-3.6 1.3-9-2.8-2.4-2.8Z"
-              />
-              <!-- Clear lettering shows the actual gold beneath the ink. -->
-              <mask
-                id="imprint"
-                maskUnits="userSpaceOnUse"
-                x="0"
-                y="0"
-                width="240"
-                height="240"
-              >
-                <rect width="240" height="240" fill="white" />
-                <text
-                  font-size="44"
-                  y="135"
-                  x="120"
-                  letter-spacing="-1.4"
-                  fill="black"
-                  stroke="black"
-                  stroke-width=".6"
-                >
-                  TRUSTED
-                </text>
-              </mask>
-              <filter id="dry-ink" color-interpolation-filters="sRGB">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency=".36"
-                  numOctaves="2"
-                  seed="5"
-                />
-                <feColorMatrix
-                  type="matrix"
-                  values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 0 0 0 -1.14"
-                />
-                <feComposite in="SourceGraphic" operator="in" />
-              </filter>
-            </defs>
-            <g mask="url(#imprint)" class="seal-ink">
-              <g fill="none" stroke="currentColor">
-                <circle cx="120" cy="120" r="109" stroke-width="5" />
-                <circle cx="120" cy="120" r="102" stroke-width="2" />
-                <path
-                  d="M56 88a72 72 0 0 1 128 0M56 152a72 72 0 0 0 128 0"
-                  stroke-width="3"
-                />
-                <path
-                  d="M6 95H234V145H6Z"
-                  stroke-width="6"
-                  fill="currentColor"
-                  stroke-linejoin="round"
-                />
-              </g>
-              <text font-size="21" letter-spacing="3.5">
-                <textPath href="#upper" startOffset="50%">
-                  SRI VINAYAKA
-                </textPath>
-              </text>
-              <text font-size="18.5" letter-spacing="1.1">
-                <textPath href="#lower" startOffset="50%">
-                  PACKERS &amp; MOVERS
-                </textPath>
-              </text>
-              <use href="#seal-star" x="120" y="71" />
-              <use href="#seal-star" transform="translate(96 76) scale(.61)" />
-              <use href="#seal-star" transform="translate(144 76) scale(.61)" />
-              <path
-                d="m109 165 8 8 16-17"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="6"
-                stroke-linejoin="round"
-                stroke-linecap="round"
-              />
-            </g>
-          </svg>
-        </div>
-        <a class="button move-quote" href="get-a-quote.html"
+      <section id="services" class="svg-journey" aria-label="How we pack and deliver">
+        <script>document.currentScript.parentElement.classList.add("live")</script>
+        <div class="stage">
+          <div class="story-sky"></div>
+          <svg class="land" viewBox="-520 -285 1040 570" aria-hidden="true"></svg>
+          <div class="story-copy">
+            <div><h2>Your goods are in <em>good hands.</em></h2><p>Our Vijayawada team has helped over 3,000 customers settle in.</p></div>
+            <div><h2>We pack with <em>care.</em></h2><p>We cushion fragile items, wrap furniture and seal each box.</p></div>
+            <div><h2>Every box <em>accounted for.</em></h2><p>We number each box and check it against your list.</p></div>
+            <div><h2>We do the <em>heavy lifting.</em></h2><p>Our crew loads your belongings and secures them for the road.</p></div>
+            <div><h2>Across town <em>or across India.</em></h2><p>From Vijayawada to your new address, we handle the journey.</p></div>
+            <div><h2>Right to <em>your door.</em></h2><p>We unload each box and take it to the right room.</p></div>
+            <div><h2>Everything <em>in its place.</em></h2><p>You tell us where things go. We unpack and set up each room.</p></div>
+            <div><h2>One last check, <em>together.</em></h2><p>We go through your list with you before you sign.</p></div>
+            <div><h2>More time <em>for you.</em></h2><p>Less to worry about.</p></div>
+          </div>
+        <a class="button story-quote" href="get-a-quote.html"
           >Request a quote
           <svg
             class="icon"
@@ -656,121 +545,13 @@
           >
             <path d="M3 12h17m-7-7 7 7-7 7" /></svg
         ></a>
+        </div>
       </section>
-      <!-- Keeping the stills in a template avoids any requests during playback. -->
-      <template id="journey-pictures">
-        <figure class="picture-scene">
-          <figcaption>
-            <h2 id="picture-title">Your goods are in <em>good hands.</em></h2>
-            <p>In more than 18 years, our Vijayawada team has helped over 3,000 customers settle in.</p>
-          </figcaption>
-          <img src="assets/film/pictures/home.webp" width="1072" height="660"
-            loading="lazy" alt="A furnished living room before packing" />
-        </figure>
-        <figure class="picture-scene">
-          <figcaption>
-            <h3>We pack each item <em>as if it were our own.</em></h3>
-            <p>We cushion fragile items, wrap furniture and seal each box.</p>
-          </figcaption>
-          <img src="assets/film/pictures/packed.webp" width="1008" height="592"
-            loading="lazy" alt="Wrapped furniture and sealed cartons of different sizes" />
-        </figure>
-        <figure class="picture-scene paperwork">
-          <figcaption>
-            <h3>Everything goes <em>on the list.</em></h3>
-            <p>We count and check each item before it goes on the truck. You’ll know exactly what to expect at the other end.</p>
-          </figcaption>
-          <img src="assets/film/pictures/checked.webp" width="674" height="920"
-            loading="lazy" alt="A checked and stamped list of household items" />
-        </figure>
-        <figure class="picture-scene lifting">
-          <figcaption>
-            <h3>We do the <em>heavy lifting.</em></h3>
-            <p>Our crew carries everything out and secures the load for the journey.</p>
-          </figcaption>
-          <img src="assets/film/pictures/loading.webp" width="1100" height="414"
-            loading="lazy" alt="Furniture and boxes being loaded into the truck" />
-        </figure>
-        <figure class="picture-scene on-the-road">
-          <figcaption>
-            <h3>Across town or <em>across India.</em></h3>
-            <p>We keep your goods safe all the way to your door.</p>
-          </figcaption>
-          <img src="assets/film/pictures/road.webp" width="1440" height="900"
-            loading="lazy" alt="The Sri Vinayaka truck crossing a bridge on NH 65" />
-        </figure>
-        <figure class="picture-scene">
-          <figcaption>
-            <h3>We unpack and <em>set up each room.</em></h3>
-            <p>Tell us where you’d like everything. We’ll put the furniture in place and unpack the boxes.</p>
-          </figcaption>
-          <img src="assets/film/pictures/unpacked.webp" width="1000" height="680"
-            loading="lazy" alt="The same furniture arranged in the new home" />
-        </figure>
-        <figure class="picture-scene paperwork">
-          <figcaption>
-            <h3>We check the list <em>together.</em></h3>
-            <p>Before you sign, we go through the list with you to make sure everything has arrived.</p>
-          </figcaption>
-          <img src="assets/film/pictures/signed.webp" width="882" height="864"
-            loading="lazy" alt="The customer signing the delivery checklist" />
-        </figure>
-        <figure class="picture-scene picture-ending">
-          <figcaption>
-            <h3>More time<br />for you.</h3>
-            <p>Less to worry about.</p>
-          </figcaption>
-          <img src="assets/film/pictures/handshake.webp" width="1044" height="950"
-            loading="lazy" alt="The customer and crew member shaking hands" />
-        </figure>
-      </template>
-      <script type="text/javascript">
-        // Start as soon as the scene exists, independently of the menu,
-        // reviews and analytics. A lost request gets one cache-busted retry.
-        (() => {
-          const scene = document.querySelector(".journey");
-          function showPictures() {
-            if (scene.classList.contains("in-pictures")) return;
-            document.documentElement.dataset.skipFilm = "true";
-            const pictures = document.getElementById("journey-pictures").content;
-            const quote = scene.querySelector(".move-quote");
-            pictures.querySelector(".picture-ending figcaption").append(quote);
-            scene.classList.remove("cinematic");
-            scene.classList.add("in-pictures");
-            scene.setAttribute("aria-labelledby", "picture-title");
-            scene.append(pictures);
-            if (typeof watchImage === "function") {
-              for (const image of scene.querySelectorAll(".picture-scene img"))
-                watchImage(image);
-            }
-          }
-          document.addEventListener("skipfilm", showPictures, { once: true });
-          document.querySelector(".skip-film").addEventListener("click", () => {
-            document.dispatchEvent(new Event("skipfilm"));
-            scene.scrollIntoView();
-          });
-          const url = new URL(document.getElementById("film-script").href);
-          scene.classList.add("cinematic");
-          function start(retry) {
-            const script = document.createElement("script");
-            let timer = setTimeout(checkStart, retry ? 10000 : 4000);
-            function checkStart() {
-              if (!timer) return;
-              clearTimeout(timer);
-              timer = 0;
-              if (scene.dataset.started) return;
-              if (retry) {
-                document.documentElement.dataset.skipFilm = "true";
-                showPictures();
-              } else start(true);
-            }
-            if (retry) url.searchParams.set("retry", "1");
-            script.src = url.href;
-            script.onload = script.onerror = checkStart;
-            document.head.append(script);
-          }
-          start(false);
-        })();
+      <script>
+        document.addEventListener("DOMContentLoaded", () => {
+          const story = document.querySelector(".svg-journey");
+          if (!story.classList.contains("drawn")) story.classList.remove("live");
+        });
       </script>
       <div class="proof wrap" id="after-move">
         <div><strong>18+</strong>Years of experience</div>
@@ -861,14 +642,14 @@
         <div class="wrap">
           <div class="prints">
             <img
-              src="assets/img/transport.jpg"
+              src="assets/img/transport.webp" data-fallback="assets/img/transport.jpg"
               width="600"
               height="450"
               alt="Sri Vinayaka goods vehicle"
               decoding="async"
               loading="lazy"
             /><img
-              src="assets/img/packing.jpg"
+              src="assets/img/packing.webp" data-fallback="assets/img/packing.jpg"
               width="480"
               height="600"
               decoding="async"
