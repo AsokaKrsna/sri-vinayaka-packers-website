@@ -59,6 +59,9 @@ summary {
 }
 /* The mascot runs in place while the road and clouds pass underneath.
    Keep this layer outside the document flow and leave scrolling native. */
+html.preparing {
+  overflow: hidden;
+}
 .site-loader {
   position: fixed;
   inset: 0;
@@ -164,6 +167,64 @@ summary {
   display: inline-block;
   color: var(--blue);
   margin-left: 0.08em;
+}
+.loader-delay,
+.slow-start .loader-caption {
+  display: none;
+}
+.slow-start .loader-delay {
+  display: block;
+  font-size: clamp(14px, 2svh, 17px);
+  font-weight: 550;
+  margin-top: min(3svh, 24px);
+}
+.loader-delay progress {
+  display: block;
+  margin: 1em auto 1.3em;
+  width: min(70%, 250px);
+  height: 7px;
+  accent-color: var(--blue);
+}
+.loader-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5em 1.25em;
+  flex-wrap: wrap;
+  font-weight: 750;
+}
+.loader-actions a {
+  border-radius: 10px;
+  padding: 0.6em 1.2em;
+  background: var(--blue);
+  color: white;
+}
+.skip-film {
+  border: 0;
+  background: none;
+  padding: 0.6em 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (max-height: 540px) {
+  .slow-start .loader-stage {
+    width: min(92vw, 440px);
+    max-height: 100svh;
+    overflow-y: auto;
+  }
+  .slow-start .loader-scene {
+    width: 42svh;
+    margin-inline: auto;
+  }
+  .slow-start .loader-trade {
+    display: none;
+  }
+  .slow-start .loader-delay {
+    margin-top: 6px;
+  }
+  .loader-delay progress {
+    margin-block: 7px;
+  }
 }
 .preparing .loader-mascot {
   animation: stride 0.53s ease-in-out infinite;
@@ -1367,6 +1428,165 @@ details + .button {
 }
 .journey video {
   display: none;
+}
+
+/* Limited motion uses the film's own shots and normal document scrolling. */
+.journey.in-pictures {
+  padding: 0;
+  scroll-margin-top: 70px;
+}
+.in-pictures .move-frame {
+  display: none;
+}
+.picture-scene {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: clamp(420px, 66svh, 760px);
+  margin-inline: auto;
+  width: min(87%, 1260px);
+  padding-block: clamp(50px, 6vw, 96px);
+  text-align: left;
+}
+.picture-scene:nth-of-type(2),
+.picture-scene:nth-of-type(6) {
+  flex-direction: row-reverse;
+}
+.picture-scene figcaption {
+  width: 42%;
+}
+.picture-scene :is(h2, h3) {
+  font-size: clamp(42px, 4.8vw, 76px);
+  line-height: 1;
+  text-wrap: balance;
+}
+.picture-scene p {
+  margin-top: 1em;
+  font-size: clamp(18px, 1.5vw, 23px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.picture-scene img {
+  width: 53%;
+  height: auto;
+  object-fit: contain;
+  mask-image: linear-gradient(to right, transparent, black 5% 95%, transparent),
+    linear-gradient(to bottom, transparent, black 5% 95%, transparent);
+  mask-composite: intersect;
+}
+.picture-scene.paperwork img {
+  max-height: clamp(320px, 50svh, 480px);
+}
+.picture-scene.lifting {
+  flex-direction: column;
+  text-align: center;
+  gap: 28px;
+}
+.lifting figcaption,
+.lifting img {
+  width: min(90%, 1000px);
+}
+.picture-scene.on-the-road {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  min-height: 0;
+  text-align: center;
+  isolation: isolate;
+  background: #ebebe7;
+}
+.on-the-road figcaption {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  padding: 5% 4% 8%;
+  background: linear-gradient(var(--paper), #fff9eaeb 48%, transparent);
+}
+.on-the-road p {
+  margin-top: 0.6em;
+}
+.on-the-road img {
+  width: 100%;
+  max-height: 92svh;
+  object-fit: cover;
+  object-position: center 62%;
+  display: block;
+  mask-image: none;
+}
+.picture-scene.picture-ending {
+  background: linear-gradient(115deg, #ffcf5b, #ffae26);
+  padding: 0 max(7%, (100% - 1260px) / 2);
+  min-height: 0;
+  width: 100%;
+}
+.picture-ending figcaption {
+  padding-block: 54px;
+}
+.picture-ending h3 {
+  font-size: clamp(56px, 6.6vw, 106px);
+}
+.picture-ending p {
+  font-weight: 650;
+  font-size: clamp(22px, 2vw, 34px);
+  margin-top: 0.5em;
+}
+.picture-ending img {
+  align-self: flex-end;
+  mask-image: linear-gradient(to right, transparent, black 6% 90%, transparent),
+    linear-gradient(to bottom, transparent, black 10%);
+}
+.picture-ending .move-quote {
+  margin: clamp(26px, 4vw, 62px) 0 0;
+  font-size: clamp(16px, 1.4vw, 20px);
+  padding: 12px 22px;
+}
+@media (max-width: 760px) {
+  .in-pictures .picture-scene {
+    min-height: 0;
+    flex-direction: column;
+    text-align: center;
+    gap: 24px;
+  }
+  .picture-scene figcaption {
+    width: min(100%, 495px);
+  }
+  .picture-scene :is(h2, h3) {
+    font-size: clamp(35px, 8.6vw, 51px);
+  }
+  .picture-scene p {
+    font-size: 17px;
+  }
+  .picture-scene img {
+    width: min(100%, 490px);
+  }
+  .picture-scene.paperwork img {
+    max-height: 280px;
+  }
+  .on-the-road figcaption {
+    position: relative;
+    width: 100%;
+    background: var(--paper);
+    padding: 42px 6% 0;
+  }
+  .on-the-road img {
+    width: 100%;
+    height: 76vw;
+    mask-image: linear-gradient(transparent, black 26%);
+  }
+  .picture-scene.on-the-road {
+    background: var(--paper);
+  }
+  .picture-ending figcaption {
+    padding: 54px 0 0;
+  }
+  .picture-ending h3 {
+    font-size: clamp(48px, 12vw, 76px);
+  }
+  .picture-ending .move-quote,
+  .picture-ending img {
+    margin-inline: auto;
+  }
 }
 
 /* Keep the name and phone within reach throughout the shot. The quote

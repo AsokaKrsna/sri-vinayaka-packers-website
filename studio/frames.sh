@@ -5,9 +5,9 @@ set -eu
 if [ "$#" -eq 0 ]; then set -- wide portrait square cinema; fi
 for variant do
   case "$variant" in
-    wide) size=864:540 ;;
+    wide) size=1440:900 ;;
     portrait) size=480:960 ;;
-    cinema) size=880:396 ;;
+    cinema) size=1440:648 ;;
     square) size=664:664 ;;
     *) exit 1 ;;
   esac

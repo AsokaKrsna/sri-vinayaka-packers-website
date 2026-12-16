@@ -33,6 +33,7 @@ async function checkRibbon(browser, width, height) {
     }, fraction);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator(".journey[data-started]").waitFor();
+  await page.locator(".site-loader").waitFor({ state: "hidden" });
   const a = await position(0.65);
   const b = await position(0.35);
   const c = await position(0.65);
@@ -138,6 +139,13 @@ async function roomFits(video) {
 
 async function check(browser, width, height, cut) {
   const page = await browser.newPage({ viewport: { width, height } });
+  // Exercise the original H.264 masters here. The throttled runs in
+  // bandwidth.cjs cover the smaller AV1 streams.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", {
+      value: { downlink: 10, effectiveType: "4g" },
+    });
+  });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const videos = new Set();
@@ -165,13 +173,19 @@ async function check(browser, width, height, cut) {
   await page
     .locator(".site-loader")
     .waitFor({ state: "hidden", timeout: 5000 });
-  assert.equal(videos.size, 0, "idle visitors should not download the video");
+  assert.deepEqual([...videos], [`move-${cut}.mp4`]);
+  assert(
+    await film.evaluate(
+      (v) => v.readyState >= 3 && v.buffered.end(0) >= v.duration / 2,
+    ),
+    "loader lifted before the forward journey was ready",
+  );
   await page.locator('a[href="#services"]').hover();
   await page.locator(".journey.moving").waitFor();
   assert.deepEqual(
     [...videos],
     [`move-${cut}.mp4`],
-    "hover should warm only the matching film before scrolling",
+    "only the matching film should load before scrolling",
   );
   const cover = (element) => {
     const box = element.getBoundingClientRect();
