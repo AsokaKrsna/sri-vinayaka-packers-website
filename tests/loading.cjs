@@ -36,6 +36,135 @@ const waitForPage = (page) =>
     executablePath: process.env.CHROMIUM_PATH,
   });
   try {
+    const laptop = { viewport: { width: 1440, height: 900 } };
+    let releaseMascot;
+    const mascot = new Promise((resolve) => {
+      releaseMascot = resolve;
+    });
+    await run(
+      browser,
+      async function coldOpening(page) {
+        try {
+          await page.goto(home, { waitUntil: "domcontentloaded" });
+          await waitForMotion(page);
+          // The old timer exposed a blank hero at 1.4 seconds.
+          await page.waitForTimeout(1550);
+          assert(await page.locator("html.preparing").count());
+          for (const selector of [".loader-mascot", ".box", "header .logo"]) {
+            assert(
+              await page.locator(selector).evaluate(
+                (img) => img.currentSrc.startsWith("data:image/") && img.naturalWidth > 0,
+              ),
+            );
+          }
+        } finally {
+          releaseMascot();
+        }
+        await waitForPage(page);
+        assert.equal(
+          await page.locator(".box").evaluate((img) => img.naturalWidth),
+          1047,
+        );
+      },
+      async (_, url) => {
+        if (url.pathname.endsWith("box.webp")) await mascot;
+      },
+      laptop,
+    );
+
+    let releaseMovie;
+    const movie = new Promise((resolve) => {
+      releaseMovie = resolve;
+    });
+    await run(
+      browser,
+      async function patientOpening(page) {
+        try {
+          await page.goto(home, { waitUntil: "domcontentloaded" });
+          await page.locator(".loader-delay").waitFor({ timeout: 5000 });
+          await page.mouse.wheel(0, 900);
+          await page.waitForTimeout(1700);
+          assert(await page.locator(".site-loader").isVisible());
+          assert.equal(await page.evaluate(() => scrollY), 0);
+          assert(
+            await page.locator(".box").evaluate((img) => img.naturalWidth >= 400),
+          );
+        } finally {
+          releaseMovie();
+        }
+        await waitForMotion(page);
+        await waitForPage(page);
+        assert(await page.locator(".move-backup").isHidden());
+        await page.locator(".journey").evaluate((s) => {
+          s.scrollIntoView();
+          scrollBy(0, 420);
+        });
+        await page.waitForFunction(() => {
+          const v = document.querySelector("video");
+          return v.paused && v.currentTime > 0.45 && v.currentTime < 0.75;
+        }, null, { timeout: 3400 });
+
+        // Simulate the first seconds of a byte-range stream. A reverse
+        // should present multiple local frames without seeking to the tail.
+        await page.evaluate(() => {
+          const v = document.querySelector("video");
+          Object.defineProperty(v, "buffered", {
+            value: { length: 1, start: () => 0, end: () => 3 },
+          });
+          window.rewindTimes = [];
+          v.addEventListener("seeked", () => rewindTimes.push(v.currentTime));
+          scrollBy(0, -300);
+        });
+        await page.waitForFunction(
+          () => rewindTimes.length >= 3 && rewindTimes.at(-1) < 0.21,
+          null,
+          { timeout: 2600 },
+        );
+        assert(await page.evaluate(() => rewindTimes.every((t) => t < 1)));
+      },
+      async (route, url) => {
+        if (url.pathname.endsWith(".mp4")) await movie;
+        if (/box\.(png|webp)$/.test(url.pathname)) {
+          await route.abort();
+          return true;
+        }
+      },
+      laptop,
+    );
+
+    await run(
+      browser,
+      async function recoverQuality(page) {
+        await page.goto(home + "#services");
+        await waitForMotion(page);
+        await page.evaluate(() => {
+          const video = document.querySelector("video");
+          video.play = () => new Promise(() => {});
+          scrollBy(0, 600);
+        });
+        const backup = page.locator(".move-backup");
+        await backup.waitFor({ state: "visible", timeout: 2400 });
+        await page.waitForFunction(
+          () => document.querySelector(".move-backup").width >= 1440,
+          null,
+          { timeout: 1700 },
+        );
+        await page.evaluate(() => {
+          delete document.querySelector("video").play;
+        });
+        await backup.waitFor({ state: "hidden", timeout: 4000 });
+        await page.evaluate(() => scrollBy(0, 350));
+        await page.waitForFunction(
+          () => document.querySelector("video").currentTime > 1.1,
+          null,
+          { timeout: 2100 },
+        );
+        assert(await backup.isHidden());
+      },
+      async () => false,
+      laptop,
+    );
+
     // A slow optional script used to block the motion driver. Drop its
     // first request too and ensure the retry can run independently.
     let scripts = 0;
@@ -72,10 +201,48 @@ const waitForPage = (page) =>
       },
     );
 
+    let finish;
+    const wait = new Promise((resolve) => { finish = resolve; });
+    await run(
+      browser,
+      async function skipSlowVideo(page) {
+        try {
+          await page.goto(home, { waitUntil: "domcontentloaded" });
+          await page.getByRole("button", {
+            name: "Proceed with limited motion",
+          }).click({ timeout: 5500 });
+          await waitForPage(page);
+          assert(await page.locator(".journey.in-pictures:not(.cinematic)").count());
+          const scenes = page.locator(".picture-scene");
+          assert.equal(await scenes.count(), 8);
+          for (const scene of await scenes.all()) {
+            await scene.scrollIntoViewIfNeeded();
+            await scene.locator("img").evaluate((img) => img.decode());
+            assert(await scene.locator("figcaption").isVisible());
+          }
+          assert(await page.locator(".picture-ending .move-quote").isVisible());
+          assert(await page.locator("video").evaluate((v) => !v.hasAttribute("src")));
+          assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+          await page.locator(".move-quote").click();
+          await page.locator("#estimate").waitFor();
+        } finally {
+          finish();
+        }
+      },
+      async (_, url) => {
+        if (url.pathname.endsWith(".mp4")) await wait;
+      },
+    );
+
     const initial = [];
     await run(
       browser,
       async function lazyDownloads(page) {
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator, "connection", {
+            value: { saveData: true },
+          });
+        });
         await page.goto(home);
         await waitForPage(page);
         assert(
@@ -110,7 +277,7 @@ const waitForPage = (page) =>
       browser,
       async function delayedSheets(page) {
         try {
-          await page.goto(home);
+          await page.goto(home + "#services");
           await waitForPage(page);
           const samples = [];
           for (const offset of [800, 4600, 800]) {
@@ -240,7 +407,12 @@ const waitForPage = (page) =>
             }),
           );
         assert(paths.includes("box.png") && paths.includes("opening.webp"));
-        assert.equal(paths.filter((path) => path === "vinayaka.png").length, 2);
+        assert(paths.includes("vinayaka.png"));
+        assert(
+          await page.locator("header .logo").evaluate((img) =>
+            img.src.startsWith("data:image/svg+xml") && img.naturalWidth > 0,
+          ),
+        );
       },
       async (route, url) => {
         if (
@@ -334,7 +506,7 @@ const waitForPage = (page) =>
     await run(
       browser,
       async function videoUnavailable(page) {
-        await page.goto(home);
+        await page.goto(home + "#services");
         await waitForPage(page);
         await page
           .locator(".journey")
@@ -397,8 +569,8 @@ const waitForPage = (page) =>
       async function scriptOutage(page) {
         await page.goto(home);
         await waitForPage(page);
-        assert(await page.locator(".move-quote").isVisible());
-        assert(await page.locator(".move-still").isVisible());
+        assert(await page.locator(".picture-ending .move-quote").isVisible());
+        assert.equal(await page.locator(".picture-scene img").count(), 8);
       },
       async (route, url) => {
         if (url.pathname.endsWith(".js")) {

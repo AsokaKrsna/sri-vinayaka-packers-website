@@ -3,7 +3,8 @@
 (() => {
   const story = document.querySelector(".journey");
   // A late first script request can finish after its retry.
-  if (!story || story.dataset.started) return;
+  if (!story || story.dataset.started || document.documentElement.dataset.skipFilm)
+    return;
   const frame = story.querySelector(".move-frame");
   const quote = story.querySelector(".move-quote");
   const film = story.querySelector("video");
@@ -20,13 +21,31 @@
   );
   const glideSeconds = 0.21;
   const minGlideRate = 0.2;
+  // Direct links and explicit data saving still load on approach.
+  const connection = navigator.connection;
+  const warm = !location.hash && !connection?.saveData;
+  // Chrome can start with a conservative estimate on a fresh profile.
+  // Prefer the original encoding if an actual transfer beat 4 Mbps.
+  const fastTransfer = performance.getEntriesByType("resource").some(
+    ({ transferSize, duration }) =>
+      transferSize > 32000 && duration > 0 && transferSize * 8 > duration * 4000,
+  );
+  const compact =
+    !fastTransfer &&
+    (connection?.downlink <= 4 || /[23]g/.test(connection?.effectiveType)) &&
+    film.canPlayType('video/mp4; codecs="av01.0.08M.08"');
+  const meter = document.querySelector(".loader-delay progress");
   let target = 0;
   let backwards = false;
+  let rewindAt = 0;
   let selected;
   let requested = false;
   let request;
   let objectUrl;
   let deadline;
+  let inactivity;
+  let lastBuffered = 0;
+  let skipped = false;
   let retrying = false;
   let startedAt = 0;
   let lastRateTime = -1;
@@ -49,10 +68,44 @@
   let usingFrames = false;
   let monitor;
   let frameRequest;
+  let wakeTimer;
   let outage;
   let playing;
   let progress = 0;
   let lastStep = 0;
+
+  function prepared() {
+    if (story.hasAttribute("data-prepared")) return;
+    clearTimeout(inactivity);
+    if (meter) meter.value = 100;
+    story.dataset.prepared = "true";
+    story.dispatchEvent(new Event("journeyready"));
+  }
+
+  function loading(fraction) {
+    if (!warm || story.hasAttribute("data-prepared") || skipped) return;
+    clearTimeout(inactivity);
+    // Slow transfers can keep going. A broken connection must never
+    // strand a visitor behind the loader.
+    inactivity = setTimeout(switchToPictures, 15000);
+    if (meter && fraction > 0) meter.value = Math.min(99, fraction * 100);
+  }
+
+  function buffered() {
+    if (!loaded || story.hasAttribute("data-prepared")) return;
+    // The second half mirrors the first. All forward scenes, including
+    // the handover, must be available before the loader lifts.
+    const end = film.duration / 2;
+    const through = film.buffered.length ? film.buffered.end(0) : 0;
+    if (through > lastBuffered) {
+      loading(through / end);
+      lastBuffered = through;
+    }
+    if (
+      film.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA &&
+      through >= end
+    ) prepared();
+  }
 
   function discard(index) {
     const image = sheets.get(index);
@@ -146,6 +199,8 @@
       selected.replace(/\.mp4(?=\?|$)/, "-" + suffix + ".webp"),
       document.baseURI,
     );
+    if (/move-(wide|cinema)-/.test(url.pathname))
+      url.searchParams.set("v", "10");
     if (retry) url.searchParams.set("retry", "1");
     image.src = url.href;
   }
@@ -160,6 +215,7 @@
       if (key !== standby && Math.abs(key - sheet) > 1) discard(key);
     }
     sheetFor(sheet);
+    sheetFor(standby);
     drawFrame();
     if ((direction > 0 && pose % 12 >= 7) || (direction < 0 && pose % 12 <= 4))
       sheetFor(sheet + direction);
@@ -219,11 +275,20 @@
       pause();
       usingFrames = true;
       showFrames();
+      // A stalled play() can leave a fully buffered video with no more
+      // canplay events. Give that decoder one chance to rejoin the film.
+      // Keep drawing the fallback until a seek actually completes.
+      if (!wakeTimer && loaded) {
+        wakeTimer = setTimeout(() => {
+          if (usingFrames && loaded && !film.seeking) resume();
+        }, 1800);
+      }
     }
     monitor = setTimeout(check, 450);
   }
 
   function pause() {
+    rewindAt = 0;
     stopMonitor();
     playing = null;
     cancelAnimationFrame(tick);
@@ -322,6 +387,8 @@
   // for reliable reverse seeks. A retry also uses a local, seekable copy.
   async function source(path, retry, signal) {
     if (path.startsWith("blob:") || location.protocol === "file:") return path;
+    if (compact && !retry)
+      path = path.replace(/\.mp4(?=\?|$)/, "-av1.mp4");
     const response = await fetch(
       path,
       retry
@@ -330,7 +397,21 @@
     );
     if (!response.ok) throw Error("Movie unavailable");
     if (!retry && response.status === 206) return path;
-    const data = await response.blob();
+    let data;
+    if (warm && response.body && !story.hasAttribute("data-prepared")) {
+      const reader = response.body.getReader();
+      const total = Number(response.headers.get("Content-Length"));
+      const parts = [];
+      let bytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        parts.push(value);
+        loading(total ? bytes / total : 0);
+      }
+      data = new Blob(parts, { type: "video/mp4" });
+    } else data = await response.blob();
     if (signal.aborted) return;
     objectUrl = URL.createObjectURL(data);
     return objectUrl;
@@ -338,6 +419,10 @@
 
   function clearSource(keepFrames = false) {
     clearTimeout(deadline);
+    clearTimeout(inactivity);
+    lastBuffered = 0;
+    clearTimeout(wakeTimer);
+    wakeTimer = 0;
     request?.abort();
     pause();
     // Cancel the old decoder as well as fetch. Late events from the old
@@ -359,15 +444,17 @@
   }
 
   async function load(path, retry = false) {
+    if (skipped) return;
     clearSource(retry || (path === selected && sheets.has(standby)));
     selected = path;
-    sheetFor(standby);
+    if (!warm) sheetFor(standby);
     retrying = retry;
     story.classList.add("cinematic");
     schedule();
     request = new AbortController();
     const { signal } = request;
-    deadline = setTimeout(recover, retry ? 30000 : 12000);
+    if (warm && !story.hasAttribute("data-prepared")) loading(0);
+    else deadline = setTimeout(recover, retry ? 30000 : 12000);
     try {
       const src = await source(path, retry, signal);
       if (signal.aborted) return;
@@ -385,19 +472,33 @@
       load(selected, true);
       return;
     }
+    if (warm && !story.hasAttribute("data-prepared")) return switchToPictures();
     clearSource(true);
     usingFrames = true;
+    prepared();
     schedule();
   }
 
   function unavailable() {
     clearSource();
     story.classList.remove("cinematic");
+    prepared();
   }
 
-  // Keep a lightweight path through the whole film ready at the top.
-  // Fetch the large video on the first approach, including keyboard users
-  // and people returning partway through. A direct FAQ visit needs neither.
+  function switchToPictures() {
+    document.dispatchEvent(new Event("skipfilm"));
+  }
+
+  document.addEventListener(
+    "skipfilm",
+    () => {
+      skipped = true;
+      unavailable();
+    },
+    { once: true },
+  );
+
+  // All entry paths share the same request, including keyboard navigation.
   function startMovie() {
     if (requested) return;
     requested = true;
@@ -411,7 +512,8 @@
       else {
         hideFrames(true);
         selected = path;
-        if (!location.hash || location.hash === "#top") sheetFor(standby);
+        if (!warm && (!location.hash || location.hash === "#top"))
+          sheetFor(standby);
       }
     }
     schedule();
@@ -426,6 +528,7 @@
       return;
     clearTimeout(deadline);
     loaded = true;
+    buffered();
     clearTimeout(outage);
     outage = 0;
     usingFrames = false;
@@ -481,6 +584,20 @@
     return goal;
   }
 
+  // A quick reverse early in a stream would otherwise jump to the far
+  // end of the file and wait for another network request. Step through
+  // the frames already buffered here until the mirrored track is ready.
+  function rewindCached(here) {
+    const now = performance.now();
+    if (!rewindAt) pause();
+    const rate = Math.min(1.3, Math.max(0.36, Math.sqrt(1.3 * (here - target))));
+    const step = rewindAt ? ((now - rewindAt) / 1000) * rate : 2 * halfFrame;
+    if (step < 2 * halfFrame) return schedule();
+    rewindAt = now;
+    watchProgress();
+    film.currentTime = Math.max(target, here - Math.min(step, 0.1));
+  }
+
   function update() {
     pending = false;
     if (document.hidden) return pause();
@@ -518,9 +635,24 @@
     if (pose !== -1) hideFrames();
     handover();
     if (next === target && tick) return;
+    const here = position();
+    if (
+      warm &&
+      !backwards &&
+      !blocked &&
+      (next < target || rewindAt) &&
+      here - next > halfFrame &&
+      film.buffered.length === 1 &&
+      film.buffered.start(0) <= next &&
+      film.buffered.end(0) >= here &&
+      film.buffered.end(0) < film.duration - here
+    ) {
+      target = next;
+      return rewindCached(here);
+    }
+    rewindAt = 0;
     // A decoder can run a frame past the stop. Avoid reversing for that
     // rounding error if the visitor is still going the same way.
-    const here = position();
     const passed = backwards ? here <= next : here >= next;
     const continuing = backwards ? next <= target : next >= target;
     target = next;
@@ -528,8 +660,7 @@
       return pause();
 
     // The second half contains the same camera path in reverse order. A
-    // single seek switches directions at the same pose. All travel between
-    // poses uses forward decoding, including the journey back to the room.
+    // single seek switches directions at the same pose once buffered.
     const reverse = target < here;
     if (backwards !== reverse && !blocked) {
       pause();
@@ -558,6 +689,8 @@
     }
   });
   film.addEventListener("loadeddata", ready);
+  film.addEventListener("progress", buffered);
+  film.addEventListener("canplay", buffered);
   film.addEventListener("waiting", schedule);
   film.addEventListener("stalled", schedule);
   film.addEventListener("error", recover);
@@ -596,5 +729,7 @@
   });
   story.classList.add("cinematic");
   selectCut();
+  if (warm) startMovie();
+  else prepared();
   story.dataset.started = "true";
 })();

@@ -41,27 +41,60 @@ function watchImage(image) {
   });
 }
 
+// The loader carries a copy of the mascot in the HTML. Keep that same
+// artwork on the hero through a slow, failed or interrupted full-size load.
+async function prepareMascot(box, preview) {
+  if (!box.naturalWidth) {
+    const full = box.cloneNode(false);
+    box.src = preview.src;
+    await watchImage(full);
+    if (!full.naturalWidth) return;
+    await full.decode?.();
+    box.src = full.currentSrc;
+  }
+  await box.decode?.();
+}
+
 function preparePage() {
   const root = document.documentElement;
   const preparing = root.classList.contains("preparing");
   const essentials = [];
+  const preview = document.querySelector(".loader-mascot");
   for (const image of document.images) {
+    if (preview && image.matches(".box")) {
+      essentials.push(prepareMascot(image, preview));
+      continue;
+    }
     const loaded = watchImage(image);
     if (
       preparing &&
-      image.matches("header .logo, .loader-mascot, .box, .move-still")
+      image.matches("header .logo, .loader-mascot, .move-still")
     ) {
       essentials.push(loaded.then(() => image.decode?.()));
     }
   }
-  if (!preparing) return;
-  // The opening illustration is enough to start scrolling. Video readiness,
-  // network retries and external services never gate access to the page.
-  essentials.push(
-    document.fonts.ready,
-    new Promise((resolve) => setTimeout(resolve, 600)),
-  );
-  Promise.allSettled(essentials).then(() => root.classList.remove("preparing"));
+  if (!preparing) return Promise.allSettled(essentials);
+  root.dataset.loaderReady = "true";
+  essentials.push(document.fonts.ready);
+  // The in-page art covers an interrupted image or font request. The
+  // film must still be ready before we start the scroll experience.
+  const artwork = Promise.race([
+    Promise.allSettled(essentials),
+    new Promise((resolve) => setTimeout(resolve, 4200)),
+  ]);
+  const opening = [artwork];
+  // The driver signals when the selected film can start, or immediately
+  // for on-demand playback. The inline deadline also covers script failure.
+  const story = document.querySelector(".journey");
+  if (story && !story.hasAttribute("data-prepared")) {
+    opening.push(
+      new Promise((resolve) =>
+        story.addEventListener("journeyready", resolve, { once: true }),
+      ),
+    );
+  }
+  opening.push(new Promise((resolve) => setTimeout(resolve, 950)));
+  Promise.allSettled(opening).then(() => root.classList.remove("preparing"));
 }
 
 function setupMenu() {
