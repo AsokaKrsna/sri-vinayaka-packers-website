@@ -33,7 +33,7 @@ async function checkRibbon(browser, width, height) {
     }, fraction);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator(".journey[data-started]").waitFor();
-  await page.locator(".site-loader").waitFor({ state: "hidden" });
+  await page.locator(".journey[data-prepared]").waitFor();
   const a = await position(0.65);
   const b = await position(0.35);
   const c = await position(0.65);
@@ -170,15 +170,13 @@ async function check(browser, width, height, cut) {
       `move-${cut}.webp`,
     ),
   );
-  await page
-    .locator(".site-loader")
-    .waitFor({ state: "hidden", timeout: 5000 });
+  await page.locator(".journey[data-prepared]").waitFor({ timeout: 6000 });
   assert.deepEqual([...videos], [`move-${cut}.mp4`]);
   assert(
     await film.evaluate(
-      (v) => v.readyState >= 3 && v.buffered.end(0) >= v.duration / 2,
+      (v) => v.readyState >= 3 && v.buffered.end(0) >= 2,
     ),
-    "loader lifted before the forward journey was ready",
+    "premature playback readiness",
   );
   await page.locator('a[href="#services"]').hover();
   await page.locator(".journey.moving").waitFor();
@@ -262,11 +260,21 @@ async function check(browser, width, height, cut) {
       window.seeks = 0;
       return scrollY;
     });
+    // Early reverse uses local frame seeks until the mirrored track arrives.
+    const localReverse = pixels < 0 && await film.evaluate(
+      (v) => v.buffered.end(0) < v.duration - v.currentTime,
+    );
     await page.mouse.wheel(0, pixels);
     await page.waitForFunction(
       () => {
         const video = document.querySelector(".journey video");
-        return window.frames.length >= 5 && video.paused && !video.seeking;
+        const scene = document.querySelector(".journey");
+        const distance = scene.querySelector(".move-quote").offsetTop -
+          scene.querySelector(".move-frame").offsetHeight;
+        const expected = 1/60 - scene.getBoundingClientRect().top / distance *
+          0.91 * (video.duration / 2 - 1/30);
+        return window.frames.length >= 5 && video.paused && !video.seeking &&
+          Math.abs(window.frames.at(-1) - expected) < 0.075;
       },
       null,
       { timeout: 7000 },
@@ -301,7 +309,7 @@ async function check(browser, width, height, cut) {
         "opening moves too quickly",
       );
     }
-    assert(seeks <= (pixels > 0 ? 0 : 1), "repeated seeking during playback");
+    assert(seeks <= (localReverse ? frames.length + 2 : pixels > 0 ? 0 : 1), "repeated seeking during playback");
     console.log(
       width,
       pixels,

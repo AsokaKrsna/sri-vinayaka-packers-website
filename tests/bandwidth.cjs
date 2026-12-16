@@ -26,11 +26,13 @@ async function check(browser, mbps) {
     if (name.endsWith(".mp4")) files.add(name);
   });
   const start = Date.now();
-  await page.goto(home.href, { waitUntil: "domcontentloaded" });
-  await page.locator(".loader-delay").waitFor({ timeout: 8000 });
-  assert(await page.locator(".loader-mascot").evaluate((i) => i.naturalWidth > 0));
-  await page.locator(".site-loader").waitFor({ state: "hidden", timeout: 90000 });
+  await page.goto(home.href, { waitUntil: "commit" });
+  await page.locator(".hero .button").click({ trial: true, timeout: 7000 });
+  await page.locator(".call").click({ trial: true, timeout: 1500 });
   const seconds = (Date.now() - start) / 1000;
+  assert(seconds < 8);
+  console.log(mbps, "Mbps, contact links available in", seconds, "seconds");
+  await page.locator(".journey[data-prepared]").waitFor({ timeout: 90000 });
   assert.deepEqual([...files], ["move-wide-av1.mp4"]);
   const ready = await page.locator("video").evaluate((v) => {
     const backup = document.querySelector(".move-backup");
@@ -60,7 +62,7 @@ async function check(browser, mbps) {
   assert(!(await page.evaluate(() => window.sawBackup)), "switched to backup");
   await page.locator(".move-quote").click();
   await page.locator("#estimate").waitFor();
-  console.log(mbps, "Mbps, ready in", seconds, "s,", frames, "video paints");
+  console.log(mbps, "Mbps, contact links in", seconds, "s,", frames, "video paints");
   await page.close();
 }
 

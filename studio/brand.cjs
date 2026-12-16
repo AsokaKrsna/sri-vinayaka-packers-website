@@ -13,6 +13,6 @@ function embed(name, type, bytes) {
   if (!tag.test(html)) throw Error("Missing " + name);
   html = html.replace(tag, "$1data:image/" + type + ";base64," + bytes.toString("base64"));
 }
-embed("loader-mascot", "webp", mascot);
+embed("box", "webp", mascot);
 embed("logo", "svg+xml", logo);
 writeFileSync("index.html", html);

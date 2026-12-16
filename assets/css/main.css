@@ -2,13 +2,13 @@
   font-family: Bricolage;
   src: url(../fonts/bricolage-grotesque.woff2);
   font-weight: 200 800;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: DM;
   src: url(../fonts/dm-sans.woff2);
   font-weight: 100 1000;
-  font-display: swap;
+  font-display: optional;
 }
 :root {
   --paper: #fff9ea;
@@ -57,239 +57,19 @@ summary {
   outline: 3px solid #ae3800;
   outline-offset: 5px;
 }
-/* The mascot runs in place while the road and clouds pass underneath.
-   Keep this layer outside the document flow and leave scrolling native. */
-html.preparing {
-  overflow: hidden;
-}
-.site-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  background: var(--paper);
-  text-align: center;
-  --lift: 0.44s;
-  pointer-events: none;
-  transform: translateY(calc(-100% - 4vw - 10px));
-  visibility: hidden;
-  transition:
-    transform var(--lift) cubic-bezier(0.68, 0, 0.26, 1),
-    visibility 0s var(--lift);
-}
-/* The paper lifts on the same angle as the blue service ribbon. */
-.site-loader::after {
-  content: "";
-  position: absolute;
-  left: -1%;
-  width: 102%;
-  height: 3.4vw;
-  top: calc(100% - 1px);
-  transform-origin: left bottom;
-  transform: rotate(-1.8deg);
-  background: var(--paper);
-  border-bottom: 7px solid var(--gold);
-}
-.preparing .site-loader {
-  transform: none;
-  pointer-events: auto;
-  visibility: visible;
-  transition: none;
-}
-.loader-stage {
-  width: min(90vw, 59svh, 490px);
-  font-size: min(9.8vw, 6.6svh, 54px);
-}
-.loader-scene {
-  position: relative;
-  aspect-ratio: 480/250;
-  margin-bottom: 0.38em;
-  color: var(--blue);
-}
-.loader-sky,
-.loader-mascot {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: auto;
-}
-.loader-mascot {
-  width: 43%;
-  inset: auto auto 8% 28%;
-  transform-origin: 55% 95%;
-}
-.loader-shadow {
-  position: absolute;
-  bottom: 6%;
-  left: 33%;
-  width: 32%;
-  height: 4%;
-  background: var(--ink);
-  border-radius: 50%;
-}
-.loader-road {
-  position: absolute;
-  bottom: 0;
-  left: 14%;
-  width: 72%;
-  height: max(2px, 0.055em);
-  border-radius: 2px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--ink) 0 36px,
-    transparent 36px 44px,
-    var(--ink) 44px 52px,
-    transparent 52px 64px
-  );
-  mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
-}
-.loader-name,
-.loader-trade {
-  font-family: var(--display);
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-}
-.loader-trade {
-  color: var(--blue);
-  margin-top: 0.35em;
-  font-size: 0.42em;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-.loader-caption {
-  margin-top: min(4svh, 36px);
-  font-size: clamp(14px, 2.1svh, 18px);
-  font-weight: 650;
-}
-.loader-caption span {
-  display: inline-block;
-  color: var(--blue);
-  margin-left: 0.08em;
-}
-.loader-delay,
-.slow-start .loader-caption {
-  display: none;
-}
-.slow-start .loader-delay {
-  display: block;
-  font-size: clamp(14px, 2svh, 17px);
-  font-weight: 550;
-  margin-top: min(3svh, 24px);
-}
-.loader-delay progress {
-  display: block;
-  margin: 1em auto 1.3em;
-  width: min(70%, 250px);
-  height: 7px;
-  accent-color: var(--blue);
-}
-.loader-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5em 1.25em;
-  flex-wrap: wrap;
-  font-weight: 750;
-}
-.loader-actions a {
-  border-radius: 10px;
-  padding: 0.6em 1.2em;
-  background: var(--blue);
-  color: white;
-}
+/* Keep the contact actions available while the film buffers. */
 .skip-film {
-  border: 0;
   background: none;
-  padding: 0.6em 0;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--blue);
   text-decoration: underline;
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.22em;
 }
-@media (max-height: 540px) {
-  .slow-start .loader-stage {
-    width: min(92vw, 440px);
-    max-height: 100svh;
-    overflow-y: auto;
-  }
-  .slow-start .loader-scene {
-    width: 42svh;
-    margin-inline: auto;
-  }
-  .slow-start .loader-trade {
-    display: none;
-  }
-  .slow-start .loader-delay {
-    margin-top: 6px;
-  }
-  .loader-delay progress {
-    margin-block: 7px;
-  }
+@media (scripting: none) {
+  .skip-film { display: none; }
 }
-.preparing .loader-mascot {
-  animation: stride 0.53s ease-in-out infinite;
-}
-.preparing .loader-shadow {
-  animation: footfall 0.53s ease-in-out infinite;
-}
-.preparing .loader-road {
-  animation: road 0.58s linear infinite;
-}
-.preparing .loader-clouds {
-  animation: drift 4s ease-out both;
-}
-.preparing .loader-sparks {
-  transform-origin: center;
-  animation: glint 1.06s ease-in-out infinite alternate;
-}
-.preparing .loader-caption span {
-  animation: loading-dot 1s ease-in-out infinite;
-}
-.loader-caption span:nth-child(2) {
-  animation-delay: 0.12s;
-}
-.loader-caption span:nth-child(3) {
-  animation-delay: 0.24s;
-}
-@keyframes stride {
-  0%,
-  100% {
-    transform: rotate(1.5deg);
-  }
-  48% {
-    transform: translateY(-6%) rotate(-3deg);
-  }
-}
-@keyframes footfall {
-  48% {
-    transform: scale(0.8);
-    opacity: 0.65;
-  }
-}
-@keyframes road {
-  to {
-    background-position: -64px 0;
-  }
-}
-@keyframes drift {
-  from {
-    transform: translateX(5%);
-  }
-  to {
-    transform: translateX(-6%);
-  }
-}
-@keyframes glint {
-  to {
-    transform: scale(1.08);
-  }
-}
-@keyframes loading-dot {
-  30% {
-    transform: translateY(-0.24em);
-  }
-}
-
 .skip {
   position: absolute;
   top: -100px;
@@ -2932,4 +2712,16 @@ body:has(#review-dialog[open]) {
     gap: 6px;
     font-size: 13px;
   }
+}
+
+/* Keep the mobile header and carousel the same size before JS runs. */
+@media (scripting: enabled) and (max-width: 850px) {
+  .site-header:has(.nav-shell:not(.interactive)) { position: sticky; }
+  .nav-shell:not(.interactive) nav { visibility: hidden; }
+  .nav-shell:not(.interactive) + .call { margin-right: var(--toggle-space); }
+}
+@media (scripting: enabled) {
+  .quotes:not(.rotating) figure { grid-area: 1/1; align-self: center; }
+  .quotes:not(.rotating) figure:not(:first-child) { visibility: hidden; }
+  .review-layout .review-controls[hidden] { display: flex; visibility: hidden; }
 }
