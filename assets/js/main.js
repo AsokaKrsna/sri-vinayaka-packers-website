@@ -53,7 +53,32 @@ async function upgradeMascot(box) {
   box.src = full.currentSrc;
 }
 
+// Begin the next images during the journey, before native lazy loading
+// would start them all at once. Honour the browser's data saving setting.
+function warmServiceImages() {
+  const choices = document.querySelector("#after-move + .choices");
+  if (
+    !choices ||
+    !window.IntersectionObserver ||
+    navigator.connection?.saveData
+  )
+    return;
+  const upcoming = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      upcoming.disconnect();
+      for (const image of document.querySelectorAll(
+        ".choices img, .prints img",
+      ))
+        image.loading = "eager";
+    },
+    { rootMargin: "0px 0px " + innerHeight * 8 + "px 0px" },
+  );
+  upcoming.observe(choices);
+}
+
 function preparePage() {
+  warmServiceImages();
   for (const image of document.images) {
     if (image.dataset.full) upgradeMascot(image).catch(() => {});
     else watchImage(image);
@@ -79,7 +104,8 @@ function setupMenu() {
   }
 
   function updateHeader() {
-    top.hidden = scrollY < innerHeight * 0.85;
+    const hideTop = scrollY < innerHeight * 0.85;
+    if (top.hidden !== hideTop) top.hidden = hideTop;
     const scrolled = scrollY > 32;
     if (compact === scrolled) return;
     compact = scrolled;
@@ -92,6 +118,7 @@ function setupMenu() {
   shell.classList.add("interactive");
   addEventListener("scroll", updateHeader, { passive: true });
   addEventListener("pageshow", updateHeader);
+  addEventListener("resize", updateHeader);
   desktop.addEventListener("change", () => setMenu(false));
   shell.querySelector(".brand").addEventListener("pointerenter", (event) => {
     if (
@@ -166,16 +193,31 @@ function setupScrollEffects() {
     repeat.setAttribute("aria-hidden", "true");
     repeat.querySelectorAll("a").forEach((link) => (link.tabIndex = -1));
     ribbon.append(repeat);
-    let previous;
+    // Measure only when geometry can change. During the journey the band
+    // is offscreen and its last offset stays unchanged.
+    let y, height, width, previous;
+    function measure() {
+      const bounds = ribbon.getBoundingClientRect();
+      y = bounds.top + scrollY;
+      height = bounds.height;
+      width = group.offsetWidth;
+      scheduleScene();
+    }
+    measure();
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(measure);
+      observer.observe(group);
+      observer.observe(document.querySelector(".hero"));
+    }
+    addEventListener("resize", measure);
     return () => {
-      if (ribbon.querySelector(":focus-visible")) return;
-      const { top, height } = ribbon.getBoundingClientRect();
       const progress = Math.max(
         0,
-        Math.min(1, (innerHeight - top) / (innerHeight + height)),
+        Math.min(1, (innerHeight + scrollY - y) / (innerHeight + height)),
       );
-      const offset = Math.round(group.offsetWidth * progress);
-      if (previous !== offset) ribbon.scrollLeft = offset;
+      const offset = Math.round(width * progress);
+      if (previous === offset || ribbon.querySelector(":focus-visible")) return;
+      ribbon.scrollLeft = offset;
       previous = offset;
     };
   }
@@ -204,7 +246,7 @@ function setupScrollEffects() {
   }
 
   if (steps.length || box || ribbon) {
-    updateScene();
+    scheduleScene();
     addEventListener("scroll", scheduleScene, { passive: true });
     addEventListener("resize", scheduleScene);
     document.fonts.ready.then(scheduleScene);
@@ -382,18 +424,6 @@ function gtag() {
 
 preparePage();
 
-// The pinned story spans many screens. Fetch the next small batch while
-// it plays, instead of starting all five downloads as the visitor exits.
-const choices = document.querySelector("#after-move + .choices");
-if (choices && "IntersectionObserver" in window && !navigator.connection?.saveData) {
-  const upcoming = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    upcoming.disconnect();
-    for (const image of document.querySelectorAll(".choices img, .prints img"))
-      image.loading = "eager";
-  }, { rootMargin: "0px 0px " + innerHeight * 8 + "px 0px" });
-  upcoming.observe(choices);
-}
 setupMenu();
 setupScrollEffects();
 document.querySelectorAll(".packing-list").forEach(setupChecklist);

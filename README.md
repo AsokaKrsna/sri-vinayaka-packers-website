@@ -61,6 +61,17 @@ The compositor in `studio/motion.cjs` positions these frames and the captions fo
 
 ## SVG preview
 
-The dev branch and the Pages preview under `/dev/` use a separate scroll-driven illustration. GSAP 3.13.0 is vendored from the npm distribution with its license header. The art and timeline are in `assets/js/story.js`. The geometry is generated once, then the timeline tracks native scroll position. No film or frame sheets are requested by the preview. The production player remains available for comparison.
+The production homepage uses the film. The `/dev/` comparison uses a scroll-driven SVG illustration and a two-second mascot introduction. Scroll, tap or press a key to dismiss the introduction. Direct links to a section bypass it. GSAP 3.13.0 is vendored locally with its license header.
 
-Run `CHROMIUM_PATH=/usr/bin/chromium node tests/vector.cjs http://127.0.0.1:3000/dev/` on the published tree or use the root URL on the dev branch.
+Edit the following files on the master branch.
+
+- `studio/story.html` contains the captions, quote link and accessible fallback.
+- `studio/vector/` contains the opening, palette, rooms, cargo, road, paperwork and handshake. The director uses a single reversible timeline. Each scene is measured in percent of scroll travel.
+- `dev/assets/css/story.css` controls the illustration layout and opening. The production film styles live in `assets/css/film.css`.
+- Shared layout, the mascot, navigation and the photo loading policy come from the root pages and assets.
+
+Run `python3 studio/preview.py` to assemble the script and read-only preview pages. The generator removes form actions, disables analytics, sets noindex and links shared assets from the parent directory. Check for stale files with `python3 studio/preview.py --check`. The checked-in output runs directly on GitHub Pages without a runtime build service.
+
+Serve the repository root and run `CHROMIUM_PATH=/usr/bin/chromium node tests/vector.cjs http://127.0.0.1:3000/dev/`. This checks the introduction, direct links, a blocked GSAP request, caption placement, forward and reverse scrolling, and the quote button. The test rejects video and frame downloads.
+
+The separate dev branch is a standalone export with working forms. To refresh a checkout of that branch, run `python3 studio/preview.py --standalone /path/to/checkout` from master. The export updates the pages, code and test files in that checkout and expects the same photos and fonts. Use its root URL when running the vector test.
