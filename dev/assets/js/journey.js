@@ -43,7 +43,6 @@
   let objectUrl;
   let deadline;
   let inactivity;
-  let lastBuffered = 0;
   let skipped = false;
   let retrying = false;
   let startedAt = 0;
@@ -64,6 +63,8 @@
   const sheets = new Map();
   const standby = "standby";
   let pose = -1;
+  let previewTimer;
+  let previewDue = false;
   let usingFrames = false;
   let monitor;
   let frameRequest;
@@ -80,7 +81,7 @@
   }
 
   function loading() {
-    if (!warm || story.hasAttribute("data-prepared") || skipped) return;
+    if (loaded || !warm || story.hasAttribute("data-prepared") || skipped) return;
     clearTimeout(inactivity);
     // Stop a dead transfer without affecting the hero or contact links.
     inactivity = setTimeout(switchToPictures, 15000);
@@ -88,14 +89,9 @@
 
   function buffered() {
     if (!loaded || story.hasAttribute("data-prepared")) return;
-    // Fast streams can keep buffering during playback. On slow links
-    // favour the captioned story unless all forward frames are available.
+    // Report buffer depth independently of playback or scroll position.
     const end = fastTransfer || connection?.downlink > 6 ? 2 : film.duration / 2;
     const through = film.buffered.length ? film.buffered.end(0) : 0;
-    if (through > lastBuffered) {
-      loading();
-      lastBuffered = through;
-    }
     if (
       film.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA &&
       through >= end
@@ -188,7 +184,8 @@
       drawFrame();
     }
     image.onerror = fail;
-    image.timer = setTimeout(fail, retry ? 5000 : 3200);
+    const starting = warm && !loaded && index === standby;
+    image.timer = setTimeout(fail, starting ? 10000 : retry ? 5000 : 3200);
     const suffix = String(index).padStart(2, "0");
     const url = new URL(
       selected.replace(/\.mp4(?=\?|$)/, "-" + suffix + ".webp"),
@@ -203,6 +200,15 @@
   function showFrames() {
     const next = Math.min(215, Math.round(progress * 216));
     const sheet = Math.floor(next / 12);
+    // During initial buffering, one low-priority sheet covers every pose.
+    // Reserve the detailed sheets for a stalled or unavailable decoder.
+    if (warm && !loaded && !usingFrames && sheets.get(standby) !== null) {
+      if (pose === next && sheets.get(standby)) return;
+      pose = next;
+      sheetFor(standby);
+      drawFrame();
+      return;
+    }
     if (next === pose && sheets.get(sheet)) return;
     const direction = next >= pose ? 1 : -1;
     pose = next;
@@ -412,7 +418,9 @@
   function clearSource(keepFrames = false) {
     clearTimeout(deadline);
     clearTimeout(inactivity);
-    lastBuffered = 0;
+    clearTimeout(previewTimer);
+    previewTimer = null;
+    previewDue = false;
     clearTimeout(wakeTimer);
     wakeTimer = 0;
     request?.abort();
@@ -519,7 +527,10 @@
     )
       return;
     clearTimeout(deadline);
+    clearTimeout(previewTimer);
+    if (warm && !sheets.get(standby)?.complete) discard(standby);
     loaded = true;
+    clearTimeout(inactivity);
     buffered();
     clearTimeout(outage);
     outage = 0;
@@ -529,7 +540,8 @@
     // Join an in-progress glide at the pose already visible on the canvas.
     if (!lastStep) progress = fractionAt(story.getBoundingClientRect().top);
     target = destination(progress);
-    if (Math.abs(film.currentTime - target) > halfFrame)
+    const playIntoView = warm && canvas.hidden && target < 2 && film.currentTime < target;
+    if (!playIntoView && Math.abs(film.currentTime - target) > halfFrame)
       film.currentTime = target;
     schedule();
   }
@@ -596,9 +608,6 @@
     if (!story.classList.contains("cinematic")) return;
     const { top, bottom } = story.getBoundingClientRect();
     const visible = top < innerHeight && bottom > 0;
-    // Decide once at entry. Never replace a story someone is reading.
-    if (warm && top <= 1 && visible && !story.hasAttribute("data-prepared"))
-      return switchToPictures();
     if (!requested) {
       if (
         location.hash === "#services" ||
@@ -610,6 +619,14 @@
     // Always read the latest scroll position, including during a seek.
     progress = frameProgress(fractionAt(top), visible);
     if (usingFrames || !loaded) {
+      // Give the stream a head start before requesting a preview.
+      if (warm && !loaded && !usingFrames && visible && progress > 0 && !previewDue) {
+        previewTimer ??= setTimeout(() => {
+          previewDue = true;
+          schedule();
+        }, 500);
+        return;
+      }
       if (visible && (usingFrames || progress > 0 || pose !== -1)) showFrames();
       return;
     }
@@ -678,9 +695,10 @@
   // once metadata arrives also wakes up a metadata-only preload.
   film.addEventListener("loadedmetadata", () => {
     if (!loaded && film.readyState === HTMLMediaElement.HAVE_METADATA) {
-      film.currentTime = destination(
-        fractionAt(story.getBoundingClientRect().top),
-      );
+      const at = destination(fractionAt(story.getBoundingClientRect().top));
+      // Play into a nearby scroll target instead of seeking past the first
+      // frames while they are still arriving on a slow stream.
+      film.currentTime = warm && at < 2 && canvas.hidden ? halfFrame : at;
     }
   });
   film.addEventListener("loadeddata", ready);
